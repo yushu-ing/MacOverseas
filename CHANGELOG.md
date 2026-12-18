@@ -5,21 +5,20 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 ## [Unreleased] - 2026-12-18
 
 ### 更新内容
-- **优化国行 kext 隐私批准提示文案与海外定位时区提醒，并补齐中/日文首页折叠 FAQ（响应 X 社区高频反馈）**：
-  - 针对 macOS 15+ / 26+「系统设置 → 隐私与安全性」改版后用户找不到旧版「允许」按钮（实际显示为「部分系统软件需要你注意才能使用 → 详细信息…」或未退出重开系统设置导致不刷新）的问题，在 `.needsPrivacyApproval` 弹窗中明确补充 macOS 15+ 文案对照与 `⌘Q` 重开系统设置 / 核对恢复模式顺序指引（中/日双语）。
-  - 在内置「一键切海外定位」确认弹窗中补充不会修改系统时区及关闭「自动设置时区」的简明提醒（中/日双语），消除用户对其他软件与时钟受影响的顾虑。
-  - 在 `README.md` 与 `README.ja.md` 新增克制的折叠式「常见问题（FAQ）」区块，集中解答「看不到详细信息行」「外置启动盘 `EXTERNAL_BOOT_DRIVE` 限制」「不改序列号/保修/与 iOS App 关系」「定位与时区影响」「系统更新回退」及「走马灯 / 新版 LLM Siri / 卡 13%」6 项高频问题。
+- **精简国行 kext 隐私批准弹窗文案（单句替换、零界面膨胀）并补齐中/日文首页折叠 FAQ（响应 X 社区真实反馈）**：
+  - 将 `.needsPrivacyApproval` 弹窗原单句替换为更贴合 macOS 15+ 的紧凑单句（同时覆盖「允许」与「详细信息…」及 `⌘Q` 重开系统设置），不追加第二段说明，定位确认弹窗保持原样零膨胀。
+  - 将详细排障与高频答疑（看不到「详细信息…」/ 外置硬盘 / 序列号与保修 / 定位与时区 / 系统更新 / 走马灯）统一收进 `README.md` 与 `README.ja.md` 的折叠式「常见问题（FAQ）」区块。
 
 ### 修改内容
-- `Sources/main.swift`：新增 `AppDelegate.privacyApprovalNoticeDetails(baseSummary:)` 与 `AppDelegate.locationConfirmDetails(preset:switchRegionToUS:)`（未改动任何提权或高危执行路径）。
-- `Tests/LaunchpadTests.swift`：新增中/日双语 kext 批准指引与定位时区提醒的文案及 `showNotice` 140px 高度零截断回归断言。
+- `Sources/main.swift`：新增单句 `AppDelegate.privacyApprovalNoticeDetails()`（未改动任何提权或高危执行路径）。
+- `Tests/LaunchpadTests.swift`：新增中/日双语单段紧凑高度（`<= 80px`、无换行）回归断言。
 - `README.md`、`README.ja.md`、`CHANGELOG.md`。
 
 ### 原因与踩坑
-- X 社区多位用户在 macOS 15+ / 26+ 上按旧版「拉到最底部点允许」提示排查时，因系统已改名为「部分系统软件需要你注意才能使用 → 详细信息…」且已打开的「系统设置」窗口不会热刷新，反复误以为安装失败；把新旧文案与 `⌘Q` 重开动作直接写进引导弹窗和 FAQ，可在不增加任何 UI 控件的前提下彻底消除卡点。
+- 严守「UI 与文案防臃肿红线」：软件弹窗只做精准短句替换、不往界面堆补丁段落或免责长句，把完整 4 步排障与时区说明全部沉淀到 README 折叠 FAQ。
 
 ### 验证方式
-- `bash build.sh /tmp/MacOverseas-x-2133546937353707594.app`：全量规则同步、20 项 `CompanionCore` / Swift↔JS 单测、Launchpad UI 零截断与双语回归单测、Universal 2 编译及严格 Ad-hoc 验签全部通过。
+- `bash build.sh /tmp/MacOverseas-pr8-slim.app`：全量规则同步、20 项 `CompanionCore` / Swift↔JS 单测、Launchpad UI 单段紧凑回归单测、Universal 2 编译及严格 Ad-hoc 验签全部通过。
 
 ## [v1.2.1] - 2026-12-18
 
