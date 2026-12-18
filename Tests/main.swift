@@ -1,6 +1,13 @@
 import Foundation
 import JavaScriptCore
 
+// Pin baseline test language to zh-Hans on an isolated suite so tests are deterministic on both zh and en macOS hosts.
+let _testLocaleSuite = "MacOverseas.CoreTest." + UUID().uuidString
+if let _testDefaults = UserDefaults(suiteName: _testLocaleSuite) {
+    AppLanguageManager.apply(preference: .zhHans, defaults: _testDefaults)
+    _testDefaults.removePersistentDomain(forName: _testLocaleSuite)
+}
+
 var passed = 0
 func expect(_ cond: Bool, _ msg: String) {
     if !cond {
@@ -699,12 +706,15 @@ test("Sanitized diagnostic report & AI prompt include eligibilityd, account regi
     expect(doItAll.contains("已完成（请直接跳过") && doItAll.contains("剩下还没完成的步骤") && doItAll.contains("macgps://select?preset=apple-park&intent=prefill"), "do-it-all AI workflow prompt includes completed skips, remaining steps, and safe MacGPS prefill")
 }
 
-test("Japanese localization resolution, Apple Intelligence ja-JP detection, and Japanese reports/prompts") {
+test("Trilingual (zh-Hans / en / ja) localization resolution, Apple Intelligence detection, and reports/prompts") {
     // 1. Language resolution from system preference & manual override
     expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ja-JP", "en-US"]) == .ja, "system ja-JP resolves to .ja")
     expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ja", "zh-Hans-CN"]) == .ja, "system ja resolves to .ja")
     expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["zh-Hans-CN", "ja-JP"]) == .zhHans, "system zh-Hans-CN resolves to .zhHans")
-    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US"]) == .zhHans, "fallback non-ja resolves to .zhHans")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US"]) == .en, "system en-US resolves to .en")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["de-DE", "fr-FR"]) == .en, "fallback non-zh/non-ja global locales resolve to .en")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: []) == .en, "empty preferredLanguages falls back to .en")
+    expect(AppLanguageManager.resolve(preference: .en, preferredLanguages: ["zh-Hans-CN"]) == .en, "manual .en overrides zh system")
     expect(AppLanguageManager.resolve(preference: .ja, preferredLanguages: ["zh-Hans-CN"]) == .ja, "manual .ja overrides zh system")
     expect(AppLanguageManager.resolve(preference: .zhHans, preferredLanguages: ["ja-JP"]) == .zhHans, "manual .zhHans overrides ja system")
 
@@ -782,6 +792,24 @@ test("Japanese localization resolution, Apple Intelligence ja-JP detection, and 
 
         let doItAllJA = CompanionPromptGenerator.aiDoItAllPrompt(snapshot: makeSnapshot(region: .chinaMainland(code: "CH/A")), focusScenario: .appleIntelligence, manualDoneIDs: [], appVersion: "1.1.0")
         expect(doItAllJA.contains("完了済み") && doItAllJA.contains("残りの未完了ステップ") && doItAllJA.contains("/var/db/mac-location-preferences-probe/"), "Japanese AI prompt includes safety guardrails")
+    }
+
+    // In English UI: idiomatic English diagnosis, cleanliness, prompts, and IP masking
+    AppLanguageManager.withLanguage(.en) {
+        let enEv = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: ja154Snap, probesLoading: false)
+        expect(enEv.readiness == .ready && enEv.steps[1].doneSummary.contains("Japanese"), "English UI reports Japanese ready")
+
+        let cleanEN = ProxyCleanlinessEvaluator.evaluate(probes: makeProbes())
+        expect(cleanEN.topbarLabel == "Purity 72 · Good" && cleanEN.headline == "Good · 72/100", "English cleanliness labels format accurately: \(cleanEN.topbarLabel) / \(cleanEN.headline)")
+
+        let reportEN = CompanionPromptGenerator.diagnosticReport(snapshot: ja154Snap, appVersion: "1.2.3")
+        expect(reportEN.contains("MacOverseas") && reportEN.contains("1.2.3") && reportEN.contains("Sanitized Diagnostic Report") && reportEN.contains("AppStore=JP") && !reportEN.contains("45.78.76.111"), "English diagnostic report keeps structured keys & masks IP")
+
+        let cleanReportEN = CompanionPromptGenerator.proxyCleanlinessReport(snapshot: ja154Snap, appVersion: "1.2.3")
+        expect(cleanReportEN.contains("45.78.*.*") && !cleanReportEN.contains("45.78.76.111") && cleanReportEN.contains("Good · 72/100"), "English cleanliness report masks IP safely")
+
+        let doItAllEN = CompanionPromptGenerator.aiDoItAllPrompt(snapshot: makeSnapshot(region: .chinaMainland(code: "CH/A")), focusScenario: .appleIntelligence, manualDoneIDs: [], appVersion: "1.2.3")
+        expect(doItAllEN.contains("/var/db/mac-location-preferences-probe/") && doItAllEN.contains("macgps://select?preset=apple-park&intent=prefill"), "English AI prompt includes safety guardrails")
     }
 }
 
@@ -890,11 +918,14 @@ test("EXTERNAL_BOOT_DRIVE eligibility block is humanized and flagged in both zh-
     }
 }
 
-test("Japan/ja P0+P1+P2 regressions: Bundle preference, local-exit redaction, non-CN countryd, hot-switch i18n, CDN & rules") {
-    // 1. P1-1: Match macOS Bundle `.lproj` order (["en-US", "ja-JP"] -> .ja!)
-    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US", "ja-JP"]) == .ja, "en-US + ja-JP resolves to .ja matching macOS Bundle")
-    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US", "zh-Hans-CN"]) == .zhHans, "en-US + zh-Hans-CN resolves to .zhHans")
+test("Global/en/ja P0+P1+P2 regressions: Bundle preference, local-exit redaction, non-CN countryd, hot-switch i18n, Apple News exit, CDN & rules") {
+    // 1. P1-1: Match macOS Bundle `.lproj` order (en.lproj is now bundled alongside zh-Hans & ja)
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US", "ja-JP"]) == .en, "en-US + ja-JP resolves to .en matching macOS Bundle")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US", "zh-Hans-CN"]) == .en, "en-US + zh-Hans-CN resolves to .en matching macOS Bundle")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ja-JP", "en-US"]) == .ja, "ja-JP + en-US resolves to .ja")
     expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["zh-Hant-TW", "ja-JP"]) == .zhHans, "zh-Hant-TW + ja-JP resolves to .zhHans")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ko-KR", "ja-JP"]) == .ja, "ko-KR + ja-JP resolves to .ja")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["de-DE"]) == .en, "de-DE falls back to .en")
 
     // 2. P1-2: Direct Japanese home broadband redacts city/ISP/ASN/IP in both cleanliness & diagnostic reports
     let jpDirectClean = ProxyCleanlinessSnapshot(
@@ -947,16 +978,26 @@ test("Japan/ja P0+P1+P2 regressions: Bundle preference, local-exit redaction, no
     let jpAIEval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: jpDirectSnap, probesLoading: false)
     expect(jpAIEval.steps[2].completed == true, "non-CN local Japan Mac passes ai.step3 when countrydCombined is empty")
 
-    // 4. P2-1: Cached Chinese probe & CDN labels re-localize dynamically on hot-switch to Japanese
+    // 4. P2-1: Cached Chinese probe & CDN labels re-localize dynamically on hot-switch to English & Japanese
+    AppLanguageManager.withLanguage(.en) {
+        expect(ProbeOutcome.ok(detail: "连通").shortText == "Connected", "cached zh ProbeOutcome .ok re-localizes to English")
+        expect(ProbeOutcome.blocked(detail: "出口 HK（OpenAI 不支持）").shortText == "Exit HK (OpenAI unsupported)", "cached zh ChatGPT blocked text re-localizes to English")
+        expect(AppleCDNRouteStatus.fastDirect(edgeLabel: "日本东京边缘", handshakeMs: 42).shortText == "Japan Tokyo Edge · 42ms", "cached zh CDN edge re-localizes to English: \(AppleCDNRouteStatus.fastDirect(edgeLabel: "日本东京边缘", handshakeMs: 42).shortText)")
+        expect(LocalSystemInspector.localizedWebGuideURL == LocalSystemInspector.webGuideURLEn, "English mode routes Web guide to README.en.md")
+    }
     AppLanguageManager.withLanguage(.ja) {
         expect(ProbeOutcome.ok(detail: "连通").shortText == "接続OK", "cached zh ProbeOutcome .ok re-localizes to Japanese")
         expect(ProbeOutcome.blocked(detail: "出口 HK（OpenAI 不支持）").shortText == "出口 HK（OpenAI 非対応）", "cached zh ChatGPT blocked text re-localizes to Japanese")
         expect(AppleCDNRouteStatus.fastDirect(edgeLabel: "日本东京边缘", handshakeMs: 42).shortText == "日本・東京エッジ · 42ms", "cached zh CDN edge re-localizes to Japanese")
         expect(LocalSystemInspector.localizedWebGuideURL == LocalSystemInspector.webGuideURLJa, "Japanese mode routes Web guide to README.ja.md")
     }
-    expect(LocalSystemInspector.localizedWebGuideURL == LocalSystemInspector.webGuideURL, "Chinese mode routes Web guide to docs site")
+    AppLanguageManager.withLanguage(.zhHans) {
+        expect(LocalSystemInspector.localizedWebGuideURL == LocalSystemInspector.webGuideURL, "Chinese mode routes Web guide to docs site")
+    }
 
-    // 5. P2-3: Japanese proxy rules emit localized comments while zh-Hans keeps byte-for-byte JS parity
+    // 5. P2-3: English & Japanese proxy rules emit localized comments while zh-Hans keeps byte-for-byte JS parity
+    let enRules = ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.appleIntelligence], proxyGroup: "US-Proxy", language: .en)
+    expect(enRules.contains("# MacOverseas · Clash Verge Rev") && enRules.contains("System AI daemons") && !enRules.contains("Mac外区伴侣"), "English Clash YAML rules use English comments")
     let jaRules = ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.appleIntelligence], proxyGroup: "JP-Proxy", language: .ja)
     expect(jaRules.contains("# MacOverseas · Clash Verge Rev") && jaRules.contains("システム AI デーモン") && !jaRules.contains("Mac外区伴侣"), "Japanese Clash YAML rules use Japanese comments")
 
@@ -995,6 +1036,23 @@ test("Japan/ja P0+P1+P2 regressions: Bundle preference, local-exit redaction, no
     )
     let newsEval = ScenarioEvaluator.evaluate(.appleNews, snapshot: jpNewsSnap, probesLoading: false)
     expect(newsEval.readiness == .ready && newsEval.checks.contains(where: { $0.status == .info && $0.value.contains("News+") }), "JP App Store shows non-blocking News+ subscription hint while keeping free News ready")
+    // Direct JP / DE Apple exit (outside US/GB/CA/AU) must NOT false-pass Apple News step 2
+    let jpDirectNewsSnap = SystemEnvironmentSnapshot(
+        hardwareModel: "Mac16,10", architecture: "Apple Silicon (arm64)", isAppleSilicon: true,
+        osVersionString: "Version 15.5 (Build 24F74)",
+        regionClass: .nativeOverseas(code: "J/A"),
+        sip: SIPStatusInfo(rawSummary: "Enabled", isEnabled: true, isCustom: false, kextSigningDisabled: false),
+        hasRegionSpoofKext: false, amfiBypassDetected: false, macGPS: nil,
+        detectedProxyClient: nil, detectedProxyAppName: nil, detectedProxyAppPath: nil,
+        primaryLanguage: "ja-JP", localeIdentifier: "ja_US", systemRegionCode: "US",
+        countrydPresent: true, countrydLocked: false, countrydCombined: ["JP"], countrydWiFi: ["JP"], countrydGeoIP: ["JP"],
+        geoServicesCountryCode: "JP", tileGroupStatus: .international,
+        eligibility: .empty, probes: makeProbes(pepGcc: "JP", proxyMode: .directOrRouter)
+    )
+    let jpDirectNewsEval = ScenarioEvaluator.evaluate(.appleNews, snapshot: jpDirectNewsSnap, probesLoading: false)
+    expect(jpDirectNewsEval.steps[0].completed == true && jpDirectNewsEval.steps[1].completed == false, "Apple News step 2 flags direct JP exit as outside US/GB/CA/AU")
+    let gbNewsSnap = makeSnapshot(region: .nativeOverseas(code: "B/A"), locale: "en_GB", regionCode: "GB", countrydCombined: ["GB"], probes: makeProbes(pepGcc: "GB"))
+    expect(ScenarioEvaluator.evaluate(.appleNews, snapshot: gbNewsSnap, probesLoading: false).readiness == .ready, "Apple News passes cleanly for GB exit")
     let enJPBlockedEval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: jpNewsSnap, probesLoading: false)
     expect(enJPBlockedEval.steps[1].completed == false, "en-JP explicitly rejected by GREYMATTER DEVICE_LANGUAGE==2 must fail step 2")
 }

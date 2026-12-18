@@ -67,7 +67,7 @@ enum BuiltInLocaleHelper {
 
     static func backedUpLocaleDisplay(defaults: UserDefaults = .standard) -> String? {
         guard let saved = defaults.string(forKey: backupKey), !saved.isEmpty else { return nil }
-        return saved == absentSentinel ? L("系统默认", ja: "システム既定") : saved
+        return saved == absentSentinel ? L("系统默认", en: "System Default", ja: "システム既定") : saved
     }
 
     static func switchRegion(to regionCode: String, defaults: UserDefaults = .standard) -> (previous: String, updated: String, verified: Bool) {
@@ -95,7 +95,7 @@ enum BuiltInLocaleHelper {
         }
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         defaults.removeObject(forKey: backupKey)
-        return saved == absentSentinel ? L("系统默认", ja: "システム既定") : saved
+        return saved == absentSentinel ? L("系统默认", en: "System Default", ja: "システム既定") : saved
     }
 
     /// Clears user-level GeoServices caches & restarts Maps/geod (zero sudo).
@@ -147,10 +147,10 @@ enum BuiltInLocationPreset: String, Equatable {
 
     var displayName: String {
         switch self {
-        case .applePark: return L("美国 · Apple Park", ja: "米国・Apple Park")
-        case .sanFrancisco: return L("美国 · 旧金山", ja: "米国・サンフランシスコ")
-        case .tokyo: return L("日本 · 东京", ja: "日本・東京")
-        case .london: return L("英国 · 伦敦", ja: "英国・ロンドン")
+        case .applePark: return L("美国 · Apple Park", en: "US · Apple Park", ja: "米国・Apple Park")
+        case .sanFrancisco: return L("美国 · 旧金山", en: "US · San Francisco", ja: "米国・サンフランシスコ")
+        case .tokyo: return L("日本 · 东京", en: "Japan · Tokyo", ja: "日本・東京")
+        case .london: return L("英国 · 伦敦", en: "UK · London", ja: "英国・ロンドン")
         }
     }
 }
@@ -229,20 +229,20 @@ enum BuiltInLocationRunner {
         if let ccErr = tokens.first(where: { $0.hasPrefix("country_error:") }) {
             let errText = String(ccErr.dropFirst("country_error:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
             return .partialWarning(
-                title: L("定位已写入，但国家码锁定失败", ja: "位置は適用済みですが国コードのロックに失敗しました"),
-                detail: L("已定位至\(preset.displayName)\(localeNote)，但 countryd 国家码未能锁定：\(errText)。", ja: "\(preset.displayName) へ設定しました\(localeNote)が、countryd 国コードのロックに失敗しました：\(errText)。")
+                title: L("定位已写入，但国家码锁定失败", en: "Location applied, but country code lock failed", ja: "位置は適用済みですが国コードのロックに失敗しました"),
+                detail: L("已定位至\(preset.displayName)\(localeNote)，但 countryd 国家码未能锁定：\(errText)。", en: "Location set to \(preset.displayName)\(localeNote), but countryd country code lock failed: \(errText).", ja: "\(preset.displayName) へ設定しました\(localeNote)が、countryd 国コードのロックに失敗しました：\(errText)。")
             )
         }
         if tokens.contains(where: { $0.hasPrefix("country_applied:") }) {
-            return .applied(detail: L("已定位至\(preset.displayName)并已锁定国家码 \(preset.countryCode)\(localeNote)。请重启 Mac 生效！", ja: "\(preset.displayName) へ設定し、国コード \(preset.countryCode) をロックしました\(localeNote)。Mac を再起動して反映してください！"))
+            return .applied(detail: L("已定位至\(preset.displayName)并已锁定国家码 \(preset.countryCode)\(localeNote)。请重启 Mac 生效！", en: "Location set to \(preset.displayName) with country code locked to \(preset.countryCode)\(localeNote). Restart your Mac to apply.", ja: "\(preset.displayName) へ設定し、国コード \(preset.countryCode) をロックしました\(localeNote)。Mac を再起動して反映してください！"))
         }
         if tokens.contains("country_skipped_missing") {
             return .partialWarning(
-                title: L("定位已应用（countryd 缓存暂未生成）", ja: "位置を適用しました（countryd キャッシュ未生成）"),
-                detail: L("已定位至\(preset.displayName)\(localeNote)；系统尚未生成 countryCodeCache.plist，重启后如仍受国内 Wi-Fi 干扰请再点一次锁定。", ja: "\(preset.displayName) へ設定しました\(localeNote)。countryCodeCache.plist がまだ生成されていないため、再起動後に Wi-Fi の影響を受ける場合はもう一度ロックしてください。")
+                title: L("定位已应用（countryd 缓存暂未生成）", en: "Location applied (countryd cache not yet created)", ja: "位置を適用しました（countryd キャッシュ未生成）"),
+                detail: L("已定位至\(preset.displayName)\(localeNote)；系统尚未生成 countryCodeCache.plist，重启后如仍受国内 Wi-Fi 干扰请再点一次锁定。", en: "Location set to \(preset.displayName)\(localeNote). countryCodeCache.plist has not been created yet; if local Wi-Fi interferes after restarting, click Lock again.", ja: "\(preset.displayName) へ設定しました\(localeNote)。countryCodeCache.plist がまだ生成されていないため、再起動後に Wi-Fi の影響を受ける場合はもう一度ロックしてください。")
             )
         }
-        return .applied(detail: L("已定位至\(preset.displayName)\(localeNote)。请重启 Mac 生效！", ja: "\(preset.displayName) へ設定しました\(localeNote)。Mac を再起動して反映してください！"))
+        return .applied(detail: L("已定位至\(preset.displayName)\(localeNote)。请重启 Mac 生效！", en: "Location set to \(preset.displayName)\(localeNote). Restart your Mac to apply.", ja: "\(preset.displayName) へ設定しました\(localeNote)。Mac を再起動して反映してください！"))
     }
 
     static func parseRestoreOutput(_ output: String, localeNote: String) -> BuiltInLocationOutcome {
@@ -259,21 +259,21 @@ enum BuiltInLocationRunner {
 
         if let locErr {
             let suffix = ccRestored
-                ? L("国家码锁定已解除，但系统定位未能还原：\(locErr)", ja: "国コードのロックは解除されましたが、位置情報の復元に失敗しました：\(locErr)")
-                : L("系统定位未能还原：\(locErr)", ja: "位置情報の復元に失敗しました：\(locErr)")
-            return .partialWarning(title: L("部分恢复失败（请勿直接升级系统）", ja: "一部の復元に失敗（OS 更新前に確認してください）"), detail: suffix)
+                ? L("国家码锁定已解除，但系统定位未能还原：\(locErr)", en: "Country code unlocked, but failed to restore location: \(locErr)", ja: "国コードのロックは解除されましたが、位置情報の復元に失敗しました：\(locErr)")
+                : L("系统定位未能还原：\(locErr)", en: "Failed to restore location: \(locErr)", ja: "位置情報の復元に失敗しました：\(locErr)")
+            return .partialWarning(title: L("部分恢复失败（请勿直接升级系统）", en: "Partial restore failed (do not update macOS yet)", ja: "一部の復元に失敗（OS 更新前に確認してください）"), detail: suffix)
         }
         if let ccErr {
-            let prefix = locRestored ? L("模拟定位已还原\(localeNote)，但", ja: "位置設定は復元されました\(localeNote)が、") : L("未能解除", ja: "解除できませんでした：")
+            let prefix = locRestored ? L("模拟定位已还原\(localeNote)，但", en: "Location restored\(localeNote), but ", ja: "位置設定は復元されました\(localeNote)が、") : L("未能解除", en: "Unable to unlock: ", ja: "解除できませんでした：")
             return .partialWarning(
-                title: L("国家码解锁失败（升级系统前请处理）", ja: "国コードのロック解除に失敗（OS 更新前に解消してください）"),
-                detail: L("\(prefix) countryd 国家码恢复失败：\(ccErr)", ja: "\(prefix)countryd 国コードの復元に失敗しました：\(ccErr)")
+                title: L("国家码解锁失败（升级系统前请处理）", en: "Country code unlock failed (fix before updating macOS)", ja: "国コードのロック解除に失敗（OS 更新前に解消してください）"),
+                detail: L("\(prefix) countryd 国家码恢复失败：\(ccErr)", en: "\(prefix)countryd country code restore failed: \(ccErr)", ja: "\(prefix)countryd 国コードの復元に失敗しました：\(ccErr)")
             )
         }
         if locNothing && !ccRestored && localeNote.isEmpty {
-            return .restored(detail: L("未检测到本工具写入的模拟定位或国家码锁定备份，无需还原（如曾由其他工具锁定，请用原工具恢复）。", ja: "本ツールによる位置設定や国コードロックのバックアップは検出されませんでした（他ツールでロックした場合は元のツールで復元してください）。"))
+            return .restored(detail: L("未检测到本工具写入的模拟定位或国家码锁定备份，无需还原（如曾由其他工具锁定，请用原工具恢复）。", en: "No location or country code backup from MacOverseas was found (if another tool locked it, restore using that tool).", ja: "本ツールによる位置設定や国コードロックのバックアップは検出されませんでした（他ツールでロックした場合は元のツールで復元してください）。"))
         }
-        return .restored(detail: L("已还原定位配置与国家码锁定\(localeNote)并清理地图缓存。重启 Mac 后完全恢复默认。", ja: "位置設定・国コードロックを復元し\(localeNote)、マップキャッシュを削除しました。Mac を再起動すると完全に初期状態へ戻ります。"))
+        return .restored(detail: L("已还原定位配置与国家码锁定\(localeNote)并清理地图缓存。重启 Mac 后完全恢复默认。", en: "Restored location settings and country code lock\(localeNote) and cleared Maps cache. Restart your Mac to fully restore defaults.", ja: "位置設定・国コードロックを復元し\(localeNote)、マップキャッシュを削除しました。Mac を再起動すると完全に初期状態へ戻ります。"))
     }
 
     static func apply(preset: BuiltInLocationPreset, switchRegionToUS: Bool, defaults: UserDefaults = .standard) -> BuiltInLocationOutcome {
@@ -289,8 +289,8 @@ enum BuiltInLocationRunner {
             if switchRegionToUS {
                 let res = BuiltInLocaleHelper.switchRegion(to: "US", defaults: defaults)
                 localeNote = res.verified
-                    ? L("，系统地区已切换为 \(res.updated)（保留原语言）", ja: "。システム地域を \(res.updated) へ切替済み（表示言語は維持）")
-                    : L("，但系统地区校验未生效（当前仍为 \(res.updated)，请在系统设置手动切为美国）", ja: "（ただしシステム地域の反映確認に失敗：\(res.updated)。システム設定から米国へ手動切替してください）")
+                    ? L("，系统地区已切换为 \(res.updated)（保留原语言）", en: ", and switched the system region to \(res.updated) (keeping your display language)", ja: "。システム地域を \(res.updated) へ切替済み（表示言語は維持）")
+                    : L("，但系统地区校验未生效（当前仍为 \(res.updated)，请在系统设置手动切为美国）", en: " (system region check failed: still \(res.updated); switch it to United States manually in System Settings)", ja: "（ただしシステム地域の反映確認に失敗：\(res.updated)。システム設定から米国へ手動切替してください）")
             }
             return parseApplyOutput(output, preset: preset, localeNote: localeNote)
         } catch {
@@ -308,7 +308,7 @@ enum BuiltInLocationRunner {
             let hasLocationError = output.contains("location_error:")
             let restoredLocale = hasLocationError ? nil : BuiltInLocaleHelper.restoreIfBackedUp(defaults: defaults)
             BuiltInLocaleHelper.resetGeoServicesCaches()
-            let localeNote = restoredLocale.map { L("，系统地区已还原（\($0)）", ja: "・システム地域も復元済み（\($0)）") } ?? ""
+            let localeNote = restoredLocale.map { L("，系统地区已还原（\($0)）", en: " (system region restored: \($0))", ja: "・システム地域も復元済み（\($0)）") } ?? ""
             return parseRestoreOutput(output, localeNote: localeNote)
         } catch {
             return .failed(error.localizedDescription)
@@ -318,21 +318,21 @@ enum BuiltInLocationRunner {
     private static func executeHelper(args: [String]) throws -> (Int32, String) {
         let helperURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/MacLocationHelper")
         guard let handle = try? FileHandle(forReadingFrom: helperURL) else {
-            throw BuiltInError(L("应用缺少内置定位组件，请重新获取完整应用。", ja: "内蔵ロケーションコンポーネントが見つかりません。アプリを再ダウンロードしてください。"))
+            throw BuiltInError(L("应用缺少内置定位组件，请重新获取完整应用。", en: "Built-in location component is missing. Please re-download the complete app.", ja: "内蔵ロケーションコンポーネントが見つかりません。アプリを再ダウンロードしてください。"))
         }
         defer { try? handle.close() }
         let bytes = try handle.read(upToCount: expectedLocationHelperSize + 1) ?? Data()
         guard bytes.count == expectedLocationHelperSize,
               sha256Hex(of: bytes) == expectedLocationHelperSHA256 else {
-            throw BuiltInError(L("内置定位组件完整性校验失败，未执行任何修改。", ja: "内蔵ロケーションコンポーネントの整合性検証に失敗したため中止しました。"))
+            throw BuiltInError(L("内置定位组件完整性校验失败，未执行任何修改。", en: "Built-in location component failed integrity verification. No changes were made.", ja: "内蔵ロケーションコンポーネントの整合性検証に失敗したため中止しました。"))
         }
         let tempCopy = FileManager.default.temporaryDirectory.appendingPathComponent("MacOverseasLoc-" + UUID().uuidString)
         try bytes.write(to: tempCopy, options: .withoutOverwriting)
         defer { try? FileManager.default.removeItem(at: tempCopy) }
 
         let promptText = (args.first == "restore")
-            ? L("Mac外区伴侣需要管理员权限以安全还原系统定位与国家码锁定备份。", ja: "MacOverseas はシステムの位置設定と国コードロックのバックアップを安全に復元するため管理者権限を必要とします。")
-            : L("Mac外区伴侣需要管理员权限以写入海外定位并锁定国家码缓存（已自动备份原配置）。", ja: "MacOverseas は海外位置情報の適用と国コードキャッシュのロックを行うため管理者権限を必要とします（元の設定は自動バックアップされます）。")
+            ? L("Mac外区伴侣需要管理员权限以安全还原系统定位与国家码锁定备份。", en: "MacOverseas needs administrator privileges to safely restore your system location and country code lock backup.", ja: "MacOverseas はシステムの位置設定と国コードロックのバックアップを安全に復元するため管理者権限を必要とします。")
+            : L("Mac外区伴侣需要管理员权限以写入海外定位并锁定国家码缓存（已自动备份原配置）。", en: "MacOverseas needs administrator privileges to apply an overseas location and lock the country code cache (original settings are backed up automatically).", ja: "MacOverseas は海外位置情報の適用と国コードキャッシュのロックを行うため管理者権限を必要とします（元の設定は自動バックアップされます）。")
         let proc = Process()
         let pipe = Pipe()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
@@ -418,6 +418,7 @@ enum RegionSpoofParser {
                 return .needsReboot(
                     summary: L(
                         "已卸载国行区码伪装扩展（RegionSpoof）。重启 Mac 后即恢复原厂出厂区码；如需恢复最高系统安全性，可在恢复模式「启动安全性实用工具」切回「完整安全性」并运行 csrutil enable。",
+                        en: "Uninstalled the region spoof extension (RegionSpoof). Restart your Mac to restore the factory region code. To restore Full Security, open Startup Security Utility in Recovery Mode, select Full Security, and run csrutil enable.",
                         ja: "地域コード偽装拡張（RegionSpoof）をアンインストールしました。Mac の再起動後に工場出荷時の地域コードへ戻ります。最高セキュリティへ戻す場合はリカバリモードの「起動セキュリティユーティリティ」で「完全なセキュリティ」へ戻し csrutil enable を実行してください。"
                     ),
                     log: log
@@ -440,11 +441,13 @@ enum RegionSpoofParser {
             if hasSys {
                 summary = L(
                     "检测到旧教程给 Apple 智能资格文件加了系统级不可变锁（schg），导致 eligibilityd 无法写入新资格：\n\n\(filesListText)\n\n请先关闭 SIP 或在恢复模式解锁后重试，可点击下方复制解锁命令。",
+                    en: "A previous workaround applied a system immutable lock (schg) to Apple Intelligence eligibility files, preventing eligibilityd from updating:\n\n\(filesListText)\n\nDisable SIP or unlock them in Recovery Mode, then try again. You can copy the unlock command below.",
                     ja: "旧手順により Apple Intelligence 資格ファイルへシステム保護ロック（schg）が設定されており、eligibilityd が更新できません：\n\n\(filesListText)\n\nSIP 無効状態またはリカバリモードでロックを解除してから再試行してください。"
                 )
             } else {
                 summary = L(
                     "检测到旧方案曾给 Apple 智能资格文件加过只读锁（uchg），导致 eligibilityd 无法写入刷新：\n\n\(filesListText)\n\n可直接点击下方「一键解锁并刷新资格」（仅对上述官方资格路径执行 chflags nouchg）后继续。",
+                    en: "A previous workaround applied a read-only lock (uchg) to Apple Intelligence eligibility files, preventing eligibilityd from refreshing:\n\n\(filesListText)\n\nClick \"Unlock & Refresh\" below to clear chflags nouchg on only those official paths and continue.",
                     ja: "旧方式により Apple Intelligence 資格ファイルに読み取り専用ロック（uchg）が残っており、更新に失敗しました：\n\n\(filesListText)\n\n下の「ロック解除して更新」から対象ファイルのみ chflags nouchg で解除して続行できます。"
                 )
             }
@@ -460,6 +463,7 @@ enum RegionSpoofParser {
             return .failed(
                 message: L(
                     "区码伪装已生效，但检测到当前 macOS 从外置硬盘启动（EXTERNAL_BOOT_DRIVE）。Apple 官方禁止外接启动盘开启 Apple 智能（与 kext 无关），请从 Mac 内置硬盘启动系统后再解锁。",
+                    en: "Region spoofing is active, but macOS is booted from an external drive (EXTERNAL_BOOT_DRIVE). Apple blocks Apple Intelligence on external boot drives regardless of kext. Boot from your Mac's internal drive to enable it.",
                     ja: "地域コード偽装は有効ですが、外付けディスクからの起動（EXTERNAL_BOOT_DRIVE）を検出しました。Apple 公式仕様により外付け起動ディスクでは Apple Intelligence を有効化できないため、内蔵ディスクから起動してお試しください。"
                 ),
                 log: log
@@ -474,6 +478,7 @@ enum RegionSpoofParser {
             return .needsRecoveryMode(
                 summary: L(
                     "系统尚未在恢复模式放行第三方内核扩展，请先按 3 步恢复模式引导设置后再点安装。",
+                    en: "Third-party kernel extensions aren't allowed in Recovery Mode yet. Follow the 3-step Recovery Mode guide first, then click Install again.",
                     ja: "リカバリモードでサードパーティ製カーネル機能拡張がまだ許可されていません。3 ステップガイドの手順を先に実行してください。"
                 ),
                 log: log
@@ -487,6 +492,7 @@ enum RegionSpoofParser {
             return .needsPrivacyApproval(
                 summary: L(
                     "驱动文件已安装！现在请打开「系统设置 → 隐私与安全性」拉到最底部点「允许」，再重启 Mac 即可生效。",
+                    en: "Driver installed! Open System Settings → Privacy & Security, scroll to the bottom, click Allow, then restart your Mac.",
                     ja: "ドライバを配置しました！「システム設定 → プライバシーとセキュリティ」の最下部で「許可」をクリックし、Mac を再起動してください。"
                 ),
                 log: log
@@ -497,6 +503,7 @@ enum RegionSpoofParser {
             return .needsReboot(
                 summary: L(
                     "国行区码解锁已就绪！请重启 Mac（首次加载扩展可能自动重启两次），重启后回来点「重新检测」即可。",
+                    en: "Region unlock is ready! Restart your Mac (it may automatically reboot twice on first extension load), then return and click Check Again.",
                     ja: "地域コード解除の準備が完了しました！Mac を再起動してください（初回ロード時は自動で 2 回再起動することがあります）。起動後に「再診断」を押してください。"
                 ),
                 log: log
@@ -507,6 +514,7 @@ enum RegionSpoofParser {
             return .succeeded(
                 summary: L(
                     "国行区码伪装（LL/A）已生效！现在可以刷新启动台继续核对后续步骤。",
+                    en: "Region spoofing (LL/A) is active! Refresh the dashboard to verify the remaining steps.",
                     ja: "地域コード偽装（LL/A）が有効になりました！ホーム画面を更新して次のステップを確認できます。"
                 ),
                 log: log
@@ -517,6 +525,7 @@ enum RegionSpoofParser {
             return .needsReboot(
                 summary: L(
                     "操作已执行完成。若「隐私与安全性」出现允许提示请点允许，并重启 Mac 使驱动生效。",
+                    en: "Completed. If Privacy & Security shows an Allow button, click it and restart your Mac to load the extension.",
                     ja: "処理が完了しました。「プライバシーとセキュリティ」に許可ボタンが出ている場合は許可し、Mac を再起動してください。"
                 ),
                 log: log
@@ -525,7 +534,7 @@ enum RegionSpoofParser {
 
         let cleaned = BuiltInLocationRunner.cleanOSAScriptError(log)
         let firstUseful = cleaned.split(whereSeparator: \.isNewline).last.map(String.init) ?? cleaned
-        return .failed(message: firstUseful.isEmpty ? L("安装脚本执行失败（退出码 \(exitCode)）", ja: "インストールスクリプトの実行に失敗しました（終了コード \(exitCode)）") : firstUseful, log: log)
+        return .failed(message: firstUseful.isEmpty ? L("安装脚本执行失败（退出码 \(exitCode)）", en: "Install script failed (exit code \(exitCode))", ja: "インストールスクリプトの実行に失敗しました（終了コード \(exitCode)）") : firstUseful, log: log)
     }
 }
 
@@ -599,14 +608,14 @@ enum BuiltInRegionSpoofRunner {
             let fileURL = baseDir.appendingPathComponent(item.rel)
             let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
             if (attrs?[.type] as? FileAttributeType) == .typeSymbolicLink {
-                throw BuiltInError(L("内置组件检测到非法符号链接（\(item.rel)），已中止操作。", ja: "内蔵コンポーネントに不正なシンボリックリンク（\(item.rel)）を検出したため中止しました。"))
+                throw BuiltInError(L("内置组件检测到非法符号链接（\(item.rel)），已中止操作。", en: "Aborted: unexpected symbolic link in built-in component (\(item.rel)).", ja: "内蔵コンポーネントに不正なシンボリックリンク（\(item.rel)）を検出したため中止しました。"))
             }
             guard let data = try? Data(contentsOf: fileURL) else {
-                throw BuiltInError(L("应用缺少内置国行解锁组件（\(item.rel)），请重新获取完整应用。", ja: "内蔵コンポーネント（\(item.rel)）が見つかりません。アプリを再ダウンロードしてください。"))
+                throw BuiltInError(L("应用缺少内置国行解锁组件（\(item.rel)），请重新获取完整应用。", en: "Built-in region unlock component is missing (\(item.rel)). Please re-download the complete app.", ja: "内蔵コンポーネント（\(item.rel)）が見つかりません。アプリを再ダウンロードしてください。"))
             }
             let actual = BuiltInLocationRunner.sha256Hex(of: data)
             guard actual == item.expected else {
-                throw BuiltInError(L("内置国行解锁组件校验不匹配（\(item.rel)），已中止操作以保护系统安全。", ja: "内蔵コンポーネント（\(item.rel)）の整合性検証が一致しないため安全のため中止しました。"))
+                throw BuiltInError(L("内置国行解锁组件校验不匹配（\(item.rel)），已中止操作以保护系统安全。", en: "Aborted for safety: integrity check failed for built-in component (\(item.rel)).", ja: "内蔵コンポーネント（\(item.rel)）の整合性検証が一致しないため安全のため中止しました。"))
             }
         }
     }
@@ -623,13 +632,13 @@ enum BuiltInRegionSpoofRunner {
             let promptText: String
             switch command {
             case .uninstall:
-                promptText = L("Mac外区伴侣需要管理员权限以卸载国行区码伪装扩展（RegionSpoof）。", ja: "MacOverseas は地域コード偽装拡張（RegionSpoof）をアンインストールするため管理者権限を必要とします。")
+                promptText = L("Mac外区伴侣需要管理员权限以卸载国行区码伪装扩展（RegionSpoof）。", en: "MacOverseas needs administrator privileges to uninstall the region spoof extension (RegionSpoof).", ja: "MacOverseas は地域コード偽装拡張（RegionSpoof）をアンインストールするため管理者権限を必要とします。")
             case .refresh:
-                promptText = L("Mac外区伴侣需要管理员权限以刷新本机 Apple 智能资格缓存。", ja: "MacOverseas は Apple Intelligence 資格キャッシュを更新するため管理者権限を必要とします。")
+                promptText = L("Mac外区伴侣需要管理员权限以刷新本机 Apple 智能资格缓存。", en: "MacOverseas needs administrator privileges to refresh the local Apple Intelligence eligibility cache.", ja: "MacOverseas は Apple Intelligence 資格キャッシュを更新するため管理者権限を必要とします。")
             case .unlockAndRefresh:
-                promptText = L("Mac外区伴侣需要管理员权限以解除旧方案遗留的 eligibility.plist 只读锁（chflags nouchg）并刷新 Apple 智能资格缓存。", ja: "MacOverseas は旧方式の eligibility.plist ロック（chflags nouchg）を解除して Apple Intelligence 資格キャッシュを更新するため管理者権限を必要とします。")
+                promptText = L("Mac外区伴侣需要管理员权限以解除旧方案遗留的 eligibility.plist 只读锁（chflags nouchg）并刷新 Apple 智能资格缓存。", en: "MacOverseas needs administrator privileges to remove the legacy read-only lock (chflags nouchg) on eligibility.plist and refresh Apple Intelligence eligibility.", ja: "MacOverseas は旧方式の eligibility.plist ロック（chflags nouchg）を解除して Apple Intelligence 資格キャッシュを更新するため管理者権限を必要とします。")
             default:
-                promptText = L("Mac外区伴侣需要管理员权限以安装并加载内置国行区码解锁组件（RegionSpoof）。", ja: "MacOverseas は地域コード解除コンポーネント（RegionSpoof）をインストールするため管理者権限を必要とします。")
+                promptText = L("Mac外区伴侣需要管理员权限以安装并加载内置国行区码解锁组件（RegionSpoof）。", en: "MacOverseas needs administrator privileges to install and load the built-in region unlock component (RegionSpoof).", ja: "MacOverseas は地域コード解除コンポーネント（RegionSpoof）をインストールするため管理者権限を必要とします。")
             }
 
             let proc = Process()
@@ -711,14 +720,14 @@ enum BuiltInAppleCDNSpeedupRunner {
         let cleaned = rawOutput.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = cleaned.split(separator: "|").map(String.init)
         if parts.first == "cdn_speedup_nothing" {
-            return .restored(detail: L("未检测到临时 Apple CDN 加速条目，/etc/hosts 已是干净状态。", ja: "/etc/hosts に一時的な Apple CDN 高速化エントリは見つかりませんでした（クリーンな状態です）。"))
+            return .restored(detail: L("未检测到临时 Apple CDN 加速条目，/etc/hosts 已是干净状态。", en: "No temporary Apple CDN speedup entries found; /etc/hosts is already clean.", ja: "/etc/hosts に一時的な Apple CDN 高速化エントリは見つかりませんでした（クリーンな状態です）。"))
         }
-        return .restored(detail: L("已移除 /etc/hosts 中的 Apple CDN 临时加速条目、清理对应静态路由并刷新 DNS 缓存。", ja: "/etc/hosts から Apple CDN 一時エントリを削除し、関連静的ルートと DNS キャッシュをクリアしました。"))
+        return .restored(detail: L("已移除 /etc/hosts 中的 Apple CDN 临时加速条目、清理对应静态路由并刷新 DNS 缓存。", en: "Removed temporary Apple CDN speedup entries from /etc/hosts, cleared static routes, and flushed DNS cache.", ja: "/etc/hosts から Apple CDN 一時エントリを削除し、関連静的ルートと DNS キャッシュをクリアしました。"))
     }
 
     static func restore() -> AppleCDNSpeedupOutcome {
         do {
-            let promptText = L("Mac外区伴侣需要管理员权限以还原 /etc/hosts 中的 Apple CDN 临时加速条目与静态路由。", ja: "MacOverseas は /etc/hosts の Apple CDN 一時エントリと静的ルートを復元するため管理者権限を必要とします。")
+            let promptText = L("Mac外区伴侣需要管理员权限以还原 /etc/hosts 中的 Apple CDN 临时加速条目与静态路由。", en: "MacOverseas needs administrator privileges to remove temporary Apple CDN speedup entries and static routes from /etc/hosts.", ja: "MacOverseas は /etc/hosts の Apple CDN 一時エントリと静的ルートを復元するため管理者権限を必要とします。")
             let proc = Process()
             let pipe = Pipe()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
@@ -779,11 +788,13 @@ enum BuiltInQwenBridgeRunner {
         case .tailscale:
             detail = L(
                 "本机 443 端口已被 \(conflict.displayName)\(pidTag) 占用，可在终端运行 tailscale serve reset 释放后再试。",
+                en: "Local port 443 is in use by \(conflict.displayName)\(pidTag). Run tailscale serve reset in Terminal to free it, then try again.",
                 ja: "ローカル 443 ポートは \(conflict.displayName)\(pidTag) が使用中です。tailscale serve reset で解放してから再試行してください。"
             )
         case .generic:
             detail = L(
                 "本机 443 端口已被 \(conflict.displayName)\(pidTag) 占用，请先停止该服务后再试。",
+                en: "Local port 443 is in use by \(conflict.displayName)\(pidTag). Stop that service first, then try again.",
                 ja: "ローカル 443 ポートは \(conflict.displayName)\(pidTag) が使用中です。停止してから再試行してください。"
             )
         }
@@ -798,7 +809,7 @@ enum BuiltInQwenBridgeRunner {
             if let conflict = QwenBridgePortConflict.decodeHelperError(err) {
                 return formatPortConflict(conflict)
             }
-            return .failed(err.isEmpty ? L("千问桥接操作失败（exit \(exitCode)）。", ja: "Qwen ブリッジ操作に失敗しました（exit \(exitCode)）。") : err)
+            return .failed(err.isEmpty ? L("千问桥接操作失败（exit \(exitCode)）。", en: "Multi-AI Bridge operation failed (exit \(exitCode)).", ja: "Qwen ブリッジ操作に失敗しました（exit \(exitCode)）。") : err)
         }
         let tokens = rawOutput
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -808,17 +819,20 @@ enum BuiltInQwenBridgeRunner {
         if command == "uninstall" || tokens.first == "uninstalled" {
             return .uninstalled(detail: L(
                 "已停用千问桥接、移除系统钥匙串中的本地限定 CA、还原 /etc/hosts 并刷新 DNS 缓存。",
+                en: "Stopped Multi-AI Bridge, removed the scoped local CA from the System keychain, restored /etc/hosts, and flushed DNS cache.",
                 ja: "Qwen ブリッジを停止し、ローカル限定 CA・/etc/hosts・DNS キャッシュを完全に復元しました。"
             ))
         }
         if command == "update-config" || tokens.first == "updated" {
             return .updated(detail: L(
                 "已热更新配置（当前模型：\(model.isEmpty ? "已更新" : model)），无需重启系统，Siri 与写作工具即刻生效。",
+                en: "Hot-reloaded configuration (model: \(model.isEmpty ? "Updated" : model)). Changes take effect immediately in Siri and Writing Tools—no restart needed.",
                 ja: "設定をホットリロードしました（モデル：\(model.isEmpty ? "更新済み" : model)）。再起動不要で即座に反映されます。"
             ))
         }
         return .installed(detail: L(
             "免关 SIP 千问桥接已启动（当前模型：\(model.isEmpty ? "已就绪" : model)）！已签发仅限千问 3 域名的本地 CA 并托管 443 转发；首次使用请确保系统设置中已开启「使用千问」。",
+            en: "No-SIP Multi-AI Bridge is running (model: \(model.isEmpty ? "Ready" : model)). Installed a local CA scoped to 3 Qwen domains with local port 443 forwarding. Make sure \"Use Qwen\" is enabled in System Settings.",
             ja: "SIP 不要 Qwen ブリッジを起動しました（モデル：\(model.isEmpty ? "準備完了" : model)）。Qwen 3 ドメイン限定のローカル CA を導入済みです。システム設定で「Qwen を使用」がオンになっているか確認してください。"
         ))
     }
@@ -842,6 +856,7 @@ enum BuiltInQwenBridgeRunner {
             }
             let promptText = L(
                 "Mac外区伴侣需要管理员权限以停用千问桥接、撤销系统钥匙串中的本地限定 CA 并清理 /etc/hosts。",
+                en: "MacOverseas needs administrator privileges to stop Multi-AI Bridge, revoke the scoped local CA in the System keychain, and clean up /etc/hosts.",
                 ja: "MacOverseas は Qwen ブリッジの停止、ローカル限定 CA の削除、/etc/hosts の復元のために管理者権限を必要とします。"
             )
             let (code, output) = try executeHelper(promptText: promptText, args: ["uninstall", "--skip-trust-remove"])
@@ -878,6 +893,7 @@ enum BuiltInQwenBridgeRunner {
               QwenBridgeTrustTool.sha1Hex(of: cert) == expectedSHA1 else {
             return .failed(L(
                 "本地限定 CA 完整性校验失败，未能写入系统信任，请点击「停用并彻底清理」后重试。",
+                en: "Scoped local CA integrity check failed, so system trust was not added. Click \"Stop & Clean Up\" and try again.",
                 ja: "ローカル限定 CA の整合性検証に失敗しました。「停止・完全削除」後に再試行してください。"
             ))
         }
@@ -893,17 +909,20 @@ enum BuiltInQwenBridgeRunner {
         if status == errSecUserCanceled || status == -60006 {
             return .failed(L(
                 "桥接守护进程已安装，但未授予本机限定 CA 信任；再次点击「重新启用桥接」完成指纹/密码确认，或点「停用并彻底清理」还原。",
+                en: "Bridge daemon installed, but trust for the scoped local CA was not granted. Click \"Re-enable Bridge\" to approve with Touch ID or password, or click \"Stop & Clean Up\" to revert.",
                 ja: "サービスは導入されましたが CA の信頼設定がキャンセルされました。「ブリッジを再起動」で許可するか「停止・完全削除」してください。"
             ))
         }
         if status == -60008 {
             return .failed(L(
                 "当前非交互式桌面会话，macOS 拒绝修改系统证书信任；请在本机图形界面直接打开应用后重试。",
+                en: "macOS blocked modifying certificate trust in a non-interactive session. Open MacOverseas directly from your desktop session and try again.",
                 ja: "非対話セッションのため macOS が証明書信頼の変更を拒否しました。デスクトップから直接アプリを開いて再試行してください。"
             ))
         }
         return .failed(L(
             "写入系统级 CA 信任失败：\(QwenBridgeTrustTool.describeOSStatus(status))",
+            en: "Failed to set system CA trust: \(QwenBridgeTrustTool.describeOSStatus(status))",
             ja: "システム CA 信頼の設定に失敗しました：\(QwenBridgeTrustTool.describeOSStatus(status))"
         ))
     }
@@ -931,8 +950,8 @@ enum BuiltInQwenBridgeRunner {
             defer { try? FileManager.default.removeItem(at: tempCfg) }
 
             let promptText = (subcommand == "update-config")
-                ? L("Mac外区伴侣需要管理员权限以更新加密保存的千问桥接模型配置并热重载服务。", ja: "MacOverseas は Qwen ブリッジの設定を更新しサービスをリロードするため管理者権限を必要とします。")
-                : L("Mac外区伴侣需要管理员权限以安装免关 SIP 千问桥接（生成仅限千问 3 域名的本地 CA、写入 3 条 hosts 并启动 443 本地转发）。", ja: "MacOverseas は SIP 不要 Qwen ブリッジ（Qwen 3 ドメイン限定 CA・hosts 3件・443 ローカル転送）を導入するため管理者権限を必要とします。")
+                ? L("Mac外区伴侣需要管理员权限以更新加密保存的千问桥接模型配置并热重载服务。", en: "MacOverseas needs administrator privileges to update the encrypted Multi-AI Bridge model configuration and hot-reload the service.", ja: "MacOverseas は Qwen ブリッジの設定を更新しサービスをリロードするため管理者権限を必要とします。")
+                : L("Mac外区伴侣需要管理员权限以安装免关 SIP 千问桥接（生成仅限千问 3 域名的本地 CA、写入 3 条 hosts 并启动 443 本地转发）。", en: "MacOverseas needs administrator privileges to install No-SIP Multi-AI Bridge (creates a local CA scoped to 3 Qwen domains, adds 3 /etc/hosts entries, and starts local port 443 forwarding).", ja: "MacOverseas は SIP 不要 Qwen ブリッジ（Qwen 3 ドメイン限定 CA・hosts 3件・443 ローカル転送）を導入するため管理者権限を必要とします。")
             let (code, output) = try executeHelper(promptText: promptText, args: [subcommand, "--config", tempCfg.path, "--defer-trust"])
             let outcome = parseOutput(command: subcommand, exitCode: code, rawOutput: output)
             if code == 0, let trustFailure = applyLocalCATrustInAquaIfNeeded(rawHelperOutput: output) {
@@ -947,13 +966,13 @@ enum BuiltInQwenBridgeRunner {
     private static func executeHelper(promptText: String, args: [String]) throws -> (Int32, String) {
         let helperURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/MacQwenBridgeHelper")
         guard let handle = try? FileHandle(forReadingFrom: helperURL) else {
-            throw BuiltInError(L("应用缺少内置千问桥接组件，请重新获取完整应用。", ja: "内蔵 Qwen ブリッジコンポーネントが見つかりません。アプリを再ダウンロードしてください。"))
+            throw BuiltInError(L("应用缺少内置千问桥接组件，请重新获取完整应用。", en: "Built-in Multi-AI Bridge component is missing. Please re-download the complete app.", ja: "内蔵 Qwen ブリッジコンポーネントが見つかりません。アプリを再ダウンロードしてください。"))
         }
         defer { try? handle.close() }
         let bytes = try handle.read(upToCount: expectedQwenBridgeHelperSize + 1) ?? Data()
         guard bytes.count == expectedQwenBridgeHelperSize,
               BuiltInLocationRunner.sha256Hex(of: bytes) == expectedQwenBridgeHelperSHA256 else {
-            throw BuiltInError(L("内置千问桥接组件完整性校验失败，未执行任何修改。", ja: "内蔵 Qwen ブリッジコンポーネントの整合性検証に失敗したため中止しました。"))
+            throw BuiltInError(L("内置千问桥接组件完整性校验失败，未执行任何修改。", en: "Built-in Multi-AI Bridge component failed integrity verification. No changes were made.", ja: "内蔵 Qwen ブリッジコンポーネントの整合性検証に失敗したため中止しました。"))
         }
         let tempCopy = FileManager.default.temporaryDirectory.appendingPathComponent("MacOverseasQwen-" + UUID().uuidString)
         try bytes.write(to: tempCopy, options: .withoutOverwriting)

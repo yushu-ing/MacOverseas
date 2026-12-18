@@ -10,17 +10,19 @@ struct RuleEntrySpec: Equatable {
 struct RuleSectionSpec: Equatable {
     let id: String
     let title: String
+    let titleEn: String
     let titleJa: String
     let scenarios: Set<ScenarioID>
     let rules: [RuleEntrySpec]
 }
 
 enum SharedRuleCatalog {
-    static let sha256 = "c1b3dcd9667a36af97511fa74eb92055395f008dc8f186b9513c3b454fa920a4"
+    static let sha256 = "1bc45d9aa7c8ee02f0e1f1c78013135d4e153e4478ee848c2cc05e8c90bd041a"
     static let sections: [RuleSectionSpec] = [
         RuleSectionSpec(
             id: "apple_cdn_direct",
             title: "Apple 模型 / 系统更新静态 CDN（直连国内满速，防 Apple 智能卡 13%；资格与 Siri/PCC 仍走外区代理）",
+            titleEn: "Apple Model / OS Update Static CDN (keep DIRECT to prevent 13% stalls; eligibility & Siri/PCC stay routed via proxy)",
             titleJa: "Apple モデル／OS 更新の静的 CDN（13% 停止防止のため DIRECT 維持、資格・Siri・PCC はプロキシ経由）",
             scenarios: [ScenarioID(rawValue: "apple_intelligence")!, ScenarioID(rawValue: "chatgpt_extension")!],
             rules: [
@@ -30,6 +32,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "apple_geo",
             title: "Apple 地图 / 定位 / 地理配置（去高德标 & 防黑格）",
+            titleEn: "Apple Maps / Location / Geo Config (unlock global maps & prevent blank tiles)",
             titleJa: "Apple マップ／位置・地域設定（高徳切替・黒タイル防止）",
             scenarios: [ScenarioID(rawValue: "apple_news")!, ScenarioID(rawValue: "intl_maps")!, ScenarioID(rawValue: "apple_intelligence")!, ScenarioID(rawValue: "spotlight_weather")!],
             rules: [
@@ -39,6 +42,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "apple_news",
             title: "Apple News & News+",
+            titleEn: "Apple News & News+",
             titleJa: "Apple News & News+",
             scenarios: [ScenarioID(rawValue: "apple_news")!],
             rules: [
@@ -50,6 +54,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "siri_pcc",
             title: "Siri / Spotlight 联网建议 / Apple Intelligence PCC 私有云中继",
+            titleEn: "Siri / Spotlight Suggestions / Apple Intelligence Private Cloud Compute Relay",
             titleJa: "Siri・Spotlight 検索候補・Apple Intelligence PCC プライベートクラウド中継",
             scenarios: [ScenarioID(rawValue: "apple_intelligence")!, ScenarioID(rawValue: "chatgpt_extension")!, ScenarioID(rawValue: "spotlight_weather")!],
             rules: [
@@ -66,6 +71,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "private_relay",
             title: "iCloud Private Relay / OHTTP 隐私中继",
+            titleEn: "iCloud Private Relay / OHTTP Privacy Relay",
             titleJa: "iCloud プライベートリレー／OHTTP 中継",
             scenarios: [ScenarioID(rawValue: "private_relay")!, ScenarioID(rawValue: "apple_intelligence")!],
             rules: [
@@ -80,6 +86,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "chatgpt_extension",
             title: "Siri ChatGPT 扩展（OpenAI，需避开香港/大陆节点）",
+            titleEn: "Siri ChatGPT Extension (OpenAI — use a supported region outside CN/HK)",
             titleJa: "Siri ChatGPT 拡張（OpenAI・香港／中国本土ノードを回避）",
             scenarios: [ScenarioID(rawValue: "chatgpt_extension")!],
             rules: [
@@ -91,6 +98,7 @@ enum SharedRuleCatalog {
         RuleSectionSpec(
             id: "media_suite",
             title: "Apple TV+ / Books / Podcasts / Music",
+            titleEn: "Apple TV+ / Books / Podcasts / Music",
             titleJa: "Apple TV+ / Books / Podcasts / Music",
             scenarios: [ScenarioID(rawValue: "media_suite")!],
             rules: [

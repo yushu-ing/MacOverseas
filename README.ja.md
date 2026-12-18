@@ -8,12 +8,12 @@
 # MacOverseas（Mac外区伴侣）
 
 <p>
-  <a href="README.md">简体中文</a> · <b>日本語</b>
+  <a href="README.en.md">English</a> · <a href="README.md">简体中文</a> · <b>日本語</b>
 </p>
 
 **Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー。**
 
-起動時はパスワード不要の読み取り専用診断 · クロスリージョン位置・地域コード解除エンジン内蔵 · ネイティブ Liquid Glass UI · 简体中文 / 日本語 対応  
+起動時はパスワード不要の読み取り専用診断 · クロスリージョン位置・地域コード解除エンジン内蔵 · ネイティブ Liquid Glass UI · 简体中文 / English / 日本語 対応  
 Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降対応（macOS 26 以降は Liquid Glass を自動有効化）  
 <sub>※ <b>Siri AI / Apple Intelligence</b> および <b>ChatGPT 拡張機能</b>は Apple のハードウェア要件により <b>Apple シリコン（M シリーズ）限定</b>です。Intel Mac では有効化できず、Apple News・海外版マップ等の SIP 不要なその他 6 機能のみ対応します。</sub>
 
@@ -21,7 +21,7 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
   <img src="https://img.shields.io/badge/macOS-13%2B%20%7C%20Liquid%20Glass%2026%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
   <img src="https://img.shields.io/badge/Version-v1.2.3-EA580C?style=flat-square" alt="Version v1.2.3" />
-  <img src="https://img.shields.io/badge/Languages-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-7C3AED?style=flat-square" alt="Languages 简体中文 | 日本語" />
+  <img src="https://img.shields.io/badge/Languages-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-7C3AED?style=flat-square" alt="Languages 简体中文 | English | 日本語" />
   <img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License" />
 </p>
 
@@ -47,7 +47,7 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
     src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 番号をコピー、またはチャンネルに参加" /></picture></a>
 </p>
 
-<img src="assets/preview-home-ja.png" alt="MacOverseas メイン画面：すべて準備完了・ツールバー中/日切替と 8 つの海外 Apple 機能" width="760" />
+<img src="assets/preview-home-ja.png" alt="MacOverseas メイン画面：すべて準備完了・ツールバー言語切替と 8 つの海外 Apple 機能" width="760" />
 
 </div>
 
@@ -133,7 +133,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 1. 上部の青いボタンから最新版の `MacOverseas-1.2.3-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac外区伴侣.app`** を「アプリケーション」へドラッグします。
 2. 上部の Gatekeeper 案内に従って起動すると、**パスワード不要で自動的に読み取り専用診断を実行**し、端末の地域コード（中国本土版 `CH/A` / 偽装済み / 海外版）、OS 要件、ネットワーク清浄度、8 機能の準備状況を一目で表示します。
-3. **日本語・中国語の切り替え**：macOS のシステム言語が日本語の場合は自動で日本語表示になります。ツールバー右上の **「中/日」** カプセルボタンを**左クリックするだけ**で日本語 ↔ 简体中文を即座に切り替えられます（右クリック、または **「その他 (`…`)」／メニューバー「操作」** から「システムに従う」へ戻すことも可能です）。
+3. **表示言語の切り替え（日本語 / English / 简体中文）**：macOS のシステム言語が日本語の場合は自動で日本語表示になります（その他の海外ロケールは自動で English になります）。ツールバー右上の **「中/EN」** カプセルボタンを左クリックすると 简体中文 ↔ English を即座に切り替えられ、**右クリック**または **「その他 (`…`)」／メニューバー「操作」** からいつでも **日本語**・English・简体中文・「システム言語に従う」を選択できます。
 4. **Apple News / 海外版マップ / Spotlight & 天気のみを有効化**：**SIP 無効化不要**。該当タイルをクリックしてワンクリック海外位置設定を実行するだけです。
 5. **中国本土版 `CH/A` で Apple Intelligence / ChatGPT 拡張を有効化（Apple シリコン M シリーズ限定・Intel 不可）**：「Apple Intelligence」タイルを開き、内蔵の 3 ステップリカバリガイドでサードパーティ製カーネル拡張のみを許可（`csrutil enable --without kext`・SIP 全無効化ではない）してからアプリ内の **「地域コード解除をインストール」** を実行します。プロキシ設定が分かりにくい場合は、いつでも `⇧⌘P` の **「AI におまかせ」** で匿名化診断を PC 上の AI アシスタントへ渡して自動化できます。
 
@@ -142,7 +142,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 ## 主な特長
 
 - **読み取り専用診断 + 6 軸ネットワーク清浄度 + 13% 停止対策**：Apple シリコン（Rosetta 含む）・macOS バージョン＆Beta・ハードウェア地域コード 3 状態・`eligibilityd`（`GREYMATTER` / `AMERICIUM`、macOS 15.4+ 日本語・中国語対応）・`countryd` ロック・旧 `wloc` HTTPS MITM 傍受を自動検出。ツールバーの **「清浄度」** バッジ（`⌘K`）で `0〜100` 点スコアを算出し、`updates.cdn-apple.com` が低速プロキシ経由になってモデル取得が 13% で止まる問題を検知、`DOMAIN-SUFFIX,cdn-apple.com,DIRECT` ルールをワンクリックコピーできます。
-- **日本語 / 中国語ネイティブ UI ＆ バイリンガル AI 連携（`⇧⌘P`）**：システム言語への自動追従に加え、ツールバーの独立 **「中/日」** カプセルからワンクリックで即時切替（右クリックまたは「その他 (`…`)」でシステム言語連動メニュー表示）。ホームは 8 つのネイティブ大アイコンタイルで構成され、完了済みステップを自動折りたたみして次の行動に集中できます。Antigravity、ChatGPT、Claude、T3 Code、Cursor、DeepSeek、Kimi、MiniMax などのローカル AI や Web AI を自動認識し、日本語／中国語の匿名化プロンプトを自動入力（または任意で自動 ⌘V、**自動送信は一切しません**）。
+- **日本語 / English / 中国語ネイティブ UI ＆ 多言語 AI 連携（`⇧⌘P`）**：システム言語への自動追従に加え、ツールバーの独立 **「中/EN」** カプセル（左クリックで 简体中文 ↔ English 即時切替、右クリックまたは「その他 (`…`)」／メニューバー「操作」から **日本語** やシステム言語連動をいつでも選択可能）を搭載。ホームは 8 つのネイティブ大アイコンタイルで構成され、完了済みステップを自動折りたたみして次の行動に集中できます。Antigravity、ChatGPT、Claude、T3 Code、Cursor、DeepSeek、Kimi、MiniMax などのローカル AI や Web AI を自動認識し、選択中の言語（日本語／English／中国語）で匿名化プロンプトを自動入力（または任意で自動 ⌘V、**自動送信は一切しません**）。
 - **高セキュリティな特権実行エンジン**：内蔵ロケーションヘルパーと `enableMacosAI` 関連 7 ファイルはビルド時に SHA-256 ダイジェストを固定し、特権昇格の前後で二重検証＆シンボリックリンク拒否を実施。起動ロードスクリプトは root 専用の `/Library/Application Support/MacOverseas/` へ配置し、`/usr/local/bin` 経由の権限昇格リスクを排除しています。
 
 ---

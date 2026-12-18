@@ -147,6 +147,7 @@ cp "$ROOT/Resources/qr-qq-channel.png" "$STAGE_APP/Contents/Resources/qr-qq-chan
 cp "$ROOT/Resources/qr-wechat-mp.jpg" "$STAGE_APP/Contents/Resources/qr-wechat-mp.jpg"
 cp "$ROOT/Resources/icon-multi-ai-bridge.png" "$STAGE_APP/Contents/Resources/icon-multi-ai-bridge.png"
 cp -R "$ROOT/Resources/zh-Hans.lproj" "$STAGE_APP/Contents/Resources/zh-Hans.lproj"
+cp -R "$ROOT/Resources/en.lproj" "$STAGE_APP/Contents/Resources/en.lproj"
 cp -R "$ROOT/Resources/ja.lproj" "$STAGE_APP/Contents/Resources/ja.lproj"
 
 echo "[9/9] Ad-hoc signing & verifying..."
