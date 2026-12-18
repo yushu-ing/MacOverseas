@@ -100,6 +100,7 @@ func makeSnapshot(
         deviceLocaleInput: "US",
         linwoodAvailabilityInput: 1
     ),
+    eligibilityLockedFiles: [EligibilityLockedFile] = [],
     probes: NetworkProbeSnapshot = makeProbes()
 ) -> SystemEnvironmentSnapshot {
     SystemEnvironmentSnapshot(
@@ -126,6 +127,7 @@ func makeSnapshot(
         geoServicesCountryCode: countrydCombined.first,
         tileGroupStatus: tileStatus,
         eligibility: eligibility,
+        eligibilityLockedFiles: eligibilityLockedFiles,
         probes: probes
     )
 }
@@ -695,7 +697,150 @@ test("Sanitized diagnostic report & AI prompt include eligibilityd, account regi
     expect(doItAll.contains("已完成（请直接跳过") && doItAll.contains("剩下还没完成的步骤") && doItAll.contains("macgps://select?preset=apple-park&intent=prefill"), "do-it-all AI workflow prompt includes completed skips, remaining steps, and safe MacGPS prefill")
 }
 
-test("EXTERNAL_BOOT_DRIVE eligibility block is humanized and clearly flagged in Apple Intelligence step 1") {
+test("Japanese localization resolution, Apple Intelligence ja-JP detection, and Japanese reports/prompts") {
+    // 1. Language resolution from system preference & manual override
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ja-JP", "en-US"]) == .ja, "system ja-JP resolves to .ja")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["ja", "zh-Hans-CN"]) == .ja, "system ja resolves to .ja")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["zh-Hans-CN", "ja-JP"]) == .zhHans, "system zh-Hans-CN resolves to .zhHans")
+    expect(AppLanguageManager.resolve(preference: .system, preferredLanguages: ["en-US"]) == .zhHans, "fallback non-ja resolves to .zhHans")
+    expect(AppLanguageManager.resolve(preference: .ja, preferredLanguages: ["zh-Hans-CN"]) == .ja, "manual .ja overrides zh system")
+    expect(AppLanguageManager.resolve(preference: .zhHans, preferredLanguages: ["ja-JP"]) == .zhHans, "manual .zhHans overrides ja system")
+
+    // 2. Apple Intelligence with Japanese system/Siri language (macOS 15.4+ eligible vs macOS 15.1 blocked)
+    let jaElig = EligibilitySnapshot(
+        greymatter: EligibilityDomainInfo(
+            domain: "OS_ELIGIBILITY_DOMAIN_GREYMATTER",
+            answer: 4,
+            status: [
+                "OS_ELIGIBILITY_INPUT_DEVICE_REGION_CODE": 3,
+                "OS_ELIGIBILITY_INPUT_COUNTRY_BILLING": 3,
+                "OS_ELIGIBILITY_INPUT_COUNTRY_LOCATION": 3,
+                "OS_ELIGIBILITY_INPUT_DEVICE_LANGUAGE": 3,
+                "OS_ELIGIBILITY_INPUT_SIRI_LANGUAGE": 3,
+            ],
+            eligibleSiriLanguage: "ja-JP",
+            linwoodAvailability: nil
+        ),
+        americium: EligibilityDomainInfo(
+            domain: "OS_ELIGIBILITY_DOMAIN_AMERICIUM",
+            answer: 2,
+            status: ["OS_ELIGIBILITY_INPUT_DEVICE_LANGUAGE": 2],
+            eligibleSiriLanguage: nil,
+            linwoodAvailability: 1
+        ),
+        foundationModels: nil, siriWithAppIntents: nil, personalQA: nil,
+        countryLocationCodes: ["JP"], countryLocationSetter: "countryd(100)",
+        iCloudCountryCode: "JP", appStoreCountryCode: "JP", billingCountryCode: "JP",
+        deviceLocaleInput: "JP", linwoodAvailabilityInput: 1
+    )
+    let ja154Snap = makeSnapshot(
+        region: .nativeOverseas(code: "J/A"),
+        primaryLanguage: "ja-JP",
+        locale: "ja_US",
+        regionCode: "US",
+        countrydCombined: ["JP"],
+        eligibility: jaElig
+    )
+    // In Chinese UI: accurately reports Japanese (never mislabels ja-JP as Chinese!)
+    let jaEvZH = AppLanguageManager.withLanguage(.zhHans) {
+        ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: ja154Snap, probesLoading: false)
+    }
+    expect(jaEvZH.readiness == .ready, "ja-JP on macOS 15.4+ with GREYMATTER=4 is ready")
+    expect(jaEvZH.steps[1].doneSummary.contains("日语") && !jaEvZH.steps[1].doneSummary.contains("中文"), "Chinese UI labels ja-JP as 日语, not 中文")
+    expect(jaEvZH.steps[1].statusChecks.contains { $0.value.contains("日语") && !$0.value.contains("中文") }, "Step 2 check accurately identifies 日语")
+
+    // In Japanese UI: natural Japanese diagnosis & prompts while preserving structured telemetry & IP masking
+    AppLanguageManager.withLanguage(.ja) {
+        let jaEv = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: ja154Snap, probesLoading: false)
+        expect(jaEv.readiness == .ready && jaEv.steps[1].doneSummary.contains("日本語"), "Japanese UI reports 日本語対応済み")
+
+        let ja151Snap = SystemEnvironmentSnapshot(
+            hardwareModel: "Mac15,9", architecture: "Apple Silicon (arm64)", isAppleSilicon: true,
+            osVersionString: "Version 15.1 (Build 24B83)",
+            regionClass: .nativeOverseas(code: "J/A"),
+            sip: SIPStatusInfo(rawSummary: "Enabled", isEnabled: true, isCustom: false, kextSigningDisabled: false),
+            hasRegionSpoofKext: false, amfiBypassDetected: false, macGPS: nil,
+            detectedProxyClient: .clashYAML, detectedProxyAppName: "Clash Verge", detectedProxyAppPath: nil,
+            primaryLanguage: "ja-JP", localeIdentifier: "ja_JP", systemRegionCode: "JP",
+            countrydPresent: true, countrydLocked: true, countrydCombined: ["JP"], countrydWiFi: ["JP"], countrydGeoIP: ["JP"],
+            geoServicesCountryCode: "JP", tileGroupStatus: .international,
+            eligibility: .empty, probes: makeProbes()
+        )
+        let ja151Ev = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: ja151Snap, probesLoading: false)
+        expect(ja151Ev.steps[1].completed == false && (ja151Ev.steps[1].blockerReason?.contains("日本語") == true) && (ja151Ev.steps[1].blockerReason?.contains("15.4") == true), "macOS 15.1 flags ja-JP as requiring English or 15.4+")
+
+        let cleanJA = ProxyCleanlinessEvaluator.evaluate(probes: makeProbes())
+        expect(cleanJA.topbarLabel == "清浄度 72 · 良好" && cleanJA.headline == "良好 · 72 点", "Japanese cleanliness labels format accurately")
+
+        let reportJA = CompanionPromptGenerator.diagnosticReport(snapshot: ja154Snap, appVersion: "1.1.0")
+        expect(reportJA.contains("MacOverseas") && reportJA.contains("匿名化診断レポート") && reportJA.contains("AppStore=JP"), "Japanese diagnostic report keeps structured keys")
+
+        let cleanReportJA = CompanionPromptGenerator.proxyCleanlinessReport(snapshot: ja154Snap, appVersion: "1.1.0")
+        expect(cleanReportJA.contains("45.78.*.*") && !cleanReportJA.contains("45.78.76.111") && cleanReportJA.contains("良好 · 72 点"), "Japanese cleanliness report masks IP safely")
+
+        let doItAllJA = CompanionPromptGenerator.aiDoItAllPrompt(snapshot: makeSnapshot(region: .chinaMainland(code: "CH/A")), focusScenario: .appleIntelligence, manualDoneIDs: [], appVersion: "1.1.0")
+        expect(doItAllJA.contains("完了済み") && doItAllJA.contains("残りの未完了ステップ") && doItAllJA.contains("/var/db/mac-location-preferences-probe/"), "Japanese AI prompt includes safety guardrails")
+    }
+}
+
+test("Eligibility uchg lock detection, command allowlisting, and bilingual step-1 blocker work cleanly (zero sudo)") {
+    let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("macoverseas-uchg-test-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+    let lockedFile = tmpDir.appendingPathComponent("eligibility.plist")
+    let normalFile = tmpDir.appendingPathComponent("normal.plist")
+    let symlinkFile = tmpDir.appendingPathComponent("symlink.plist")
+    try! Data("test".utf8).write(to: lockedFile)
+    try! Data("test".utf8).write(to: normalFile)
+    try! FileManager.default.createSymbolicLink(at: symlinkFile, withDestinationURL: lockedFile)
+
+    let lockProc = Process()
+    lockProc.executableURL = URL(fileURLWithPath: "/usr/bin/chflags")
+    lockProc.arguments = ["uchg", lockedFile.path]
+    try! lockProc.run()
+    lockProc.waitUntilExit()
+    defer {
+        let unlockProc = Process()
+        unlockProc.executableURL = URL(fileURLWithPath: "/usr/bin/chflags")
+        unlockProc.arguments = ["nouchg", lockedFile.path]
+        try? unlockProc.run()
+        unlockProc.waitUntilExit()
+        try? FileManager.default.removeItem(at: tmpDir)
+    }
+
+    let found = LocalSystemInspector.inspectEligibilityLockedFiles(paths: [lockedFile.path, normalFile.path, symlinkFile.path])
+    expect(found.count == 1 && found[0].path == lockedFile.path && found[0].flags == "uchg" && !found[0].isSystemImmutable, "lstat detects uchg regular file while ignoring normal files and symlinks")
+
+    let cmd = EligibilityUnlockCommandBuilder.shellCommand(for: [
+        "/private/var/db/eligibilityd/eligibility.plist",
+        "/tmp/untrusted-injected; rm -rf /",
+        "/private/var/db/os_eligibility/eligibility.plist",
+    ])
+    expect(
+        cmd == "sudo chflags nouchg '/private/var/db/eligibilityd/eligibility.plist' '/private/var/db/os_eligibility/eligibility.plist'",
+        "unlock command strictly allowlists official eligibility paths only"
+    )
+
+    let snap = makeSnapshot(
+        region: .spoofedByKext(code: "LL/A"),
+        hasSpoofKext: true,
+        eligibilityLockedFiles: [
+            EligibilityLockedFile(path: "/private/var/db/eligibilityd/eligibility.plist", flags: "uchg"),
+            EligibilityLockedFile(path: "/private/var/db/os_eligibility/eligibility.plist", flags: "uchg"),
+        ]
+    )
+    let evalZH = AppLanguageManager.withLanguage(.zhHans) {
+        ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+    }
+    expect(evalZH.steps[0].completed == false && (evalZH.steps[0].blockerReason?.contains("uchg") == true), "zh-Hans uchg blocker guides unlock")
+    let evalJA = AppLanguageManager.withLanguage(.ja) {
+        ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+    }
+    expect(evalJA.steps[0].completed == false && (evalJA.steps[0].blockerReason?.contains("ロック解除") == true), "Japanese uchg blocker guides unlock")
+    let report = CompanionPromptGenerator.diagnosticReport(snapshot: snap, appVersion: "1.2.0")
+    expect(report.contains("EligibilityLocks: /private/var/db/eligibilityd/eligibility.plist (uchg)"), "diagnostic report surfaces EligibilityLocks")
+}
+
+test("EXTERNAL_BOOT_DRIVE eligibility block is humanized and flagged in both zh-Hans and ja") {
     let extElig = EligibilitySnapshot(
         greymatter: EligibilityDomainInfo(
             domain: "OS_ELIGIBILITY_DOMAIN_GREYMATTER",
@@ -725,14 +870,22 @@ test("EXTERNAL_BOOT_DRIVE eligibility block is humanized and clearly flagged in 
         deviceLocaleInput: "US", linwoodAvailabilityInput: 0
     )
     expect(extElig.isExternalBootDriveBlocked, "isExternalBootDriveBlocked detects EXTERNAL_BOOT_DRIVE == 2")
-    let summary = CompanionParsers.classifyEligibilitySummary(extElig)
-    expect(summary.contains("外置硬盘启动"), "humanizeEligibilityInput translates EXTERNAL_BOOT_DRIVE to Chinese: \(summary)")
-
     let snap = makeSnapshot(region: .spoofedByKext(code: "LL/A"), hasSpoofKext: true, eligibility: extElig)
-    let eval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
-    expect(eval.steps[0].completed == false, "EXTERNAL_BOOT_DRIVE must mark step 1 incomplete")
-    expect(eval.steps[0].blockerReason?.contains("外置硬盘启动") == true, "step 1 blocker must explain external boot drive instead of generic refresh")
-    expect(eval.checks.contains(where: { $0.title == "启动磁盘位置" && $0.status == .fail }), "evaluation checks include failing boot drive item")
+
+    AppLanguageManager.withLanguage(.zhHans) {
+        let summary = CompanionParsers.classifyEligibilitySummary(extElig)
+        expect(summary.contains("外置硬盘启动"), "zh-Hans summary explains EXTERNAL_BOOT_DRIVE: \(summary)")
+        let eval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+        expect(eval.steps[0].completed == false && (eval.steps[0].blockerReason?.contains("外置硬盘启动") == true), "zh-Hans step 1 explains external boot drive")
+        expect(eval.checks.contains(where: { $0.title == "启动磁盘位置" && $0.status == .fail }), "zh-Hans checks include boot drive failure")
+    }
+    AppLanguageManager.withLanguage(.ja) {
+        let summary = CompanionParsers.classifyEligibilitySummary(extElig)
+        expect(summary.contains("外付け起動ディスク"), "ja summary explains EXTERNAL_BOOT_DRIVE: \(summary)")
+        let eval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+        expect(eval.steps[0].completed == false && (eval.steps[0].blockerReason?.contains("外付けディスク") == true), "ja step 1 explains external boot drive")
+        expect(eval.checks.contains(where: { $0.title == "起動ディスク" && $0.status == .fail }), "ja checks include boot drive failure")
+    }
 }
 
 print("\(passed) CompanionCore & Swift<->JS parity tests passed.")

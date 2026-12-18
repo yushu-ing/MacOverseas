@@ -43,9 +43,50 @@ import QuartzCore
         if case .needsReboot = RegionSpoofParser.classify(command: .uninstall, exitCode: 0, rawOutput: "已移除 kext / LaunchDaemon") {} else {
             fatalError("expected needsReboot on uninstall")
         }
-        if case .failed(let msg, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 2, rawOutput: "! 当前 GREYMATTER 拦截项:\n  OS_ELIGIBILITY_INPUT_EXTERNAL_BOOT_DRIVE = 2\n! 资格已重新计算，但尚未通过"),
+        let issue1Log = """
+        ==> 刷新 Apple 智能守护进程(清掉旧区域缓存)...
+        2026-12-17 23:39:01 FAILED: eligibility files are locked; unlock them first:
+        /private/var/db/eligibilityd/eligibility.plist (uchg)
+        /private/var/db/os_eligibility/eligibility.plist (uchg)
+        ! 本次资格刷新未验证成功，请检查上面的原始错误。
+        """
+        if case .needsEligibilityUnlock(let summary, let lockedFiles, let hasSys, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 1, rawOutput: issue1Log) {
+            precondition(!hasSys, "uchg lock must not be marked system immutable")
+            precondition(lockedFiles == ["/private/var/db/eligibilityd/eligibility.plist", "/private/var/db/os_eligibility/eligibility.plist"], "expected exact locked file list: \(lockedFiles)")
+            precondition(summary.contains("uchg") && summary.contains("chflags nouchg"), "summary should guide user clearly")
+        } else {
+            fatalError("expected needsEligibilityUnlock for uchg-locked eligibility files")
+        }
+        AppLanguageManager.withLanguage(.ja) {
+            if case .needsEligibilityUnlock(let jaSummary, _, let hasSys, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 1, rawOutput: issue1Log) {
+                precondition(!hasSys && jaSummary.contains("ロック解除"), "Japanese uchg summary should be localized")
+            } else {
+                fatalError("expected Japanese needsEligibilityUnlock")
+            }
+        }
+        if case .needsEligibilityUnlock(_, let schgFiles, let hasSys, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 1, rawOutput: "FAILED: eligibility files are locked; unlock them first:\n/private/var/db/eligibilityd/eligibility.plist (schg)") {
+            precondition(hasSys && schgFiles == ["/private/var/db/eligibilityd/eligibility.plist"], "schg lock must set hasSystemImmutable=true")
+        } else {
+            fatalError("expected needsEligibilityUnlock for schg lock")
+        }
+        let uchgSnap = makeSnapshot(
+            region: .spoofedByKext(code: "LL/A"),
+            hasSpoofKext: true,
+            eligibilityLockedFiles: [EligibilityLockedFile(path: "/private/var/db/eligibilityd/eligibility.plist", flags: "uchg")]
+        )
+        let uchgState = LaunchpadState(snapshot: uchgSnap, manualConfirmed: [])
+        let uchgFirstStep = uchgState.remainingSteps(for: .appleIntelligence).first!
+        precondition(uchgState.nextAction(for: uchgFirstStep).destination == .builtInRegionSpoofUnlockAndRefresh, "uchg lock must route ai.step1 to one-click unlock-refresh")
+        let extRefreshLog = "! 当前 GREYMATTER 拦截项:\n  OS_ELIGIBILITY_INPUT_EXTERNAL_BOOT_DRIVE = 2\n! 资格已重新计算，但尚未通过"
+        if case .failed(let msg, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 2, rawOutput: extRefreshLog),
            msg.contains("外置硬盘启动") && msg.contains("EXTERNAL_BOOT_DRIVE") {} else {
-            fatalError("expected clear external boot drive message from RegionSpoofParser")
+            fatalError("expected clear zh-Hans external boot drive message from RegionSpoofParser")
+        }
+        AppLanguageManager.withLanguage(.ja) {
+            if case .failed(let jaMsg, _) = RegionSpoofParser.classify(command: .refresh, exitCode: 2, rawOutput: extRefreshLog),
+               jaMsg.contains("外付けディスク") && jaMsg.contains("EXTERNAL_BOOT_DRIVE") {} else {
+                fatalError("expected clear Japanese external boot drive message from RegionSpoofParser")
+            }
         }
         let extBootElig = EligibilitySnapshot(
             greymatter: EligibilityDomainInfo(
@@ -64,12 +105,17 @@ import QuartzCore
         let extBootState = LaunchpadState(snapshot: extBootSnap, manualConfirmed: [])
         precondition(extBootState.status(for: .appleIntelligence) == .unsupported, "external boot drive must mark Apple Intelligence unsupported")
         precondition(extBootState.status(for: .chatgptExtension) == .unsupported, "external boot drive must mark ChatGPT extension unsupported")
-        precondition(extBootState.unsupportedReason(for: .appleIntelligence).contains("外置硬盘启动"), "unsupportedReason must explain EXTERNAL_BOOT_DRIVE")
+        precondition(extBootState.unsupportedReason(for: .appleIntelligence).contains("外置硬盘启动"), "zh-Hans unsupportedReason explains EXTERNAL_BOOT_DRIVE")
+        AppLanguageManager.withLanguage(.ja) {
+            precondition(extBootState.unsupportedReason(for: .appleIntelligence).contains("外付けディスク"), "Japanese unsupportedReason explains EXTERNAL_BOOT_DRIVE")
+        }
         precondition(extBootState.status(for: .appleNews) != .unsupported, "Apple News remains unlockable on external boot drive")
         precondition(RegionSpoofParser.classify(command: .install, exitCode: 1, rawOutput: "execution error: User canceled. (-128)") == .cancelled)
         precondition(BuiltInLocaleHelper.targetLocale(currentLocale: "zh-Hans_CN", targetRegion: "US") == "zh-Hans_US")
         precondition(BuiltInLocaleHelper.targetLocale(currentLocale: "zh_Hans_CN", targetRegion: "US") == "zh_Hans_US")
         precondition(BuiltInLocaleHelper.targetLocale(currentLocale: "zh_Hant_TW@calendar=gregorian", targetRegion: "US") == "zh_Hant_US@calendar=gregorian")
+        precondition(BuiltInLocaleHelper.targetLocale(currentLocale: "ja_CN", targetRegion: "US") == "ja_US")
+        precondition(BuiltInLocaleHelper.targetLocale(currentLocale: "ja_JP@calendar=japanese", targetRegion: "US") == "ja_US@calendar=japanese")
 
         // Verify helper partial-failure output parsing never silently reports success
         if case .partialWarning = BuiltInLocationRunner.parseApplyOutput("applied|country_error:已被其他工具锁定", preset: .applePark, localeNote: "") {} else {
@@ -589,7 +635,75 @@ import QuartzCore
         click("关闭")
         precondition(app.overlay == nil && findButton("问题反馈", inside: rootView)!.isEnabled)
 
-        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star onboarding/milestone flows, and 8-tile UI tests passed.")
+        // Verify live Japanese UI switching, zero topbar overlap / text clipping, Japanese modals, and switching back to Chinese
+        app.setLanguagePreference(.ja)
+        rootView.layoutSubtreeIfNeeded()
+        precondition(AppLanguageManager.current == .ja && app.window.title == "MacOverseas", "live switch to Japanese updates window title")
+
+        let jaTopPills: [NSButton] = [
+            findButton("MacGPS 位置", inside: rootView)!,
+            findButton("清浄度 72 · 良好", inside: rootView)!,
+            findButton("お問合せ", inside: rootView)!,
+            findButton("Starで応援", inside: rootView) ?? findButton("応援に感謝", inside: rootView)!,
+            findButton("その他", inside: rootView)!,
+        ]
+        precondition(jaTopPills[0].frame.minX >= 84, "Japanese topbar must leave clearance for traffic lights")
+        for i in 0..<(jaTopPills.count - 1) {
+            precondition(jaTopPills[i].frame.maxX + 4 <= jaTopPills[i + 1].frame.minX, "Japanese topbar pills must not overlap")
+        }
+        precondition(jaTopPills.last!.frame.maxX <= rootView.bounds.width - 10)
+        // Verify zero text truncation on all Japanese topbar pills (including worst-case 100 score)
+        for pill in jaTopPills.dropLast() {
+            let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
+            let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
+            let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
+            precondition(textW <= availW + 1, "Japanese topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
+        }
+        for worstLabel in ["清浄度 100 · 優秀", "清浄度 25 · 危険", "回線診断中…", "回線未診断"] {
+            let font = NSFont.systemFont(ofSize: 12, weight: .medium)
+            let textW = ceil((worstLabel as NSString).size(withAttributes: [.font: font]).width)
+            let availW = jaTopPills[1].bounds.width - 20 - (jaTopPills[1].image?.size.width ?? 0) - 5
+            precondition(textW <= availW + 1, "Japanese cleanliness pill label truncated: '\(worstLabel)' needs \(textW)px > \(availW)px")
+        }
+        for sc in ScenarioID.allCases {
+            let w = ceil((sc.tileCaption as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).width)
+            precondition(w <= 136, "Japanese tile caption truncated: '\(sc.tileCaption)' width=\(w)")
+        }
+
+        // Open Japanese modals and verify buttons & copy actions work cleanly
+        click("清浄度 72 · 良好")
+        precondition(app.overlay != nil)
+        precondition(findButton("再計測・診断", inside: app.overlay!.body) != nil)
+        precondition(findButton("レポートコピー", inside: app.overlay!.body) != nil)
+        precondition(findButton("AI に最適化を依頼", inside: app.overlay!.body) != nil)
+        click("閉じる")
+        precondition(app.overlay == nil)
+
+        click("お問合せ")
+        precondition(app.overlay != nil)
+        precondition(findButton("GitHub で Issue を投稿", inside: app.overlay!.body) != nil)
+        precondition(findButton("匿名化レポートをコピー", inside: app.overlay!.body) != nil)
+        precondition(findButton("ID をコピー", inside: app.overlay!.body) != nil)
+        precondition(findButton("QR を拡大", inside: app.overlay!.body) != nil)
+        precondition(findButton("X で DM", inside: app.overlay!.body) != nil)
+        click("閉じる")
+        precondition(app.overlay == nil)
+
+        app.apply(snapshot: snap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        click("AI におまかせ")
+        precondition(findButton("全文表示 / コピー", inside: app.overlay!.body) != nil)
+        precondition(findButton("他の AI ▾", inside: app.overlay!.body) != nil)
+        click("閉じる")
+        precondition(app.overlay == nil)
+
+        // Switch back to Chinese and verify full restoration
+        app.setLanguagePreference(.zhHans)
+        rootView.layoutSubtreeIfNeeded()
+        precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac外区伴侣")
+        precondition(findButton("MacGPS 定位", inside: rootView) != nil && findButton("问题反馈", inside: rootView) != nil)
+
+        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star onboarding/milestone flows, Japanese i18n/layout checks, and 8-tile UI tests passed.")
         print("PASS: centered transforms, loading states, immediate result visibility, modal replacement and synchronous hit testing.")
     }
 }
