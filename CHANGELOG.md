@@ -5,18 +5,24 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 ## [Unreleased] - 2026-12-18
 
 ### 更新内容
+- **补齐中/日双语折叠 FAQ：ChatGPT 扩展账号登录回调失败排障与非国行（日本版等）Mac 安全/零常驻边界说明**（响应 X 社区真实反馈，未修改软件 UI 或提权逻辑）：
+  - 在 `README.md` 与 `README.ja.md` 折叠 FAQ 顶部新增「系统设置 ChatGPT 扩展跳转浏览器登录成功后报『无法登录：登录账户时出现问题』」排查路径（`TUN + Global` 临时切换、美/日/新节点、默认浏览器切 Safari、关 iCloud 私密代理/MITM、`⌘Q` 重开系统设置、纯净度自检及匿名模式备选）。
+  - 新增「海外版 / 日本版 Mac 是否会装 kext、动 SIP 或以管理员权限常驻」诚实说明，明确日常只读零 `sudo` 零常驻、仅国行 `CH/A` 主动解锁 Apple 智能才涉及 kext/SIP，以及支持从开源代码本地 `bash build.sh` 自编译。
 - **将「复杂排障 AI 陪跑提示词优先 + 诚实界定更新能力」融入 Loop 1 / Loop 2 回复规范**：在 `AGENTS.md`、`Tools/loop/README.md` 及 T3 Code 定时任务（Loop 1 / Loop 2）中新增约定——遇到需多步终端/权限/恢复模式操作的反馈时，回复草稿优先附一条带安全护栏的「可直接复制给任意 AI 一步步陪跑解决的提示词」，并如实区分「等新版更新可自动解决」与「受 macOS 系统保护仍需 AI/手动解一次」。
 - **中/日文项目主页顶部新增 macOS 27.3 测试与即将发版提示**：在 `README.md` 与 `README.ja.md` 顶部醒目位置添加 GitHub `[!NOTE]` 公告横幅，说明作者正在测试 macOS 27.3 相关功能并即将发布新版本。
 
 ### 修改内容
+- `README.md`、`README.ja.md`、`CHANGELOG.md`：在折叠 FAQ 区新增 2 条中/日双语高频排障与安全边界问答。
 - `AGENTS.md`、`Tools/loop/README.md`、`CHANGELOG.md` 及 Loop 1 / Loop 2 定时任务配置。
 - `README.md`、`README.ja.md`：顶部新增双语 `> [!NOTE]` 测试与发版预告横幅（待新版本发布后可直接移除）。
 
 ### 原因与踩坑
+- X 社区短时间内连续出现 2 例 ChatGPT 扩展账号登录报错（含 macOS 26+ 实拍「无法登录：登录账户时出现问题」截图）与 1 例日本用户对 Ad-hoc 签名 / kext / 管理员常驻的公开安全质疑；严守「UI 防臃肿」与「不可复现非恶性问题不盲改代码」铁律，不往软件界面堆文案也不盲改 `rules.json`，将清晰排障步骤与客观安全边界沉淀至中/日双语折叠 FAQ。
 - 面对恢复模式、`chflags`/SIP 权限等繁琐多步排障，直接给普通用户贴一大段终端命令门槛偏高、容易劝退；提供带安全边界的现成 AI 陪跑提示词能显著降低实操心理负担，同时诚实界定新版本能力边界避免误导。
 - 放在 `<div align="center">` 首屏主视觉之前采用 GitHub 原生 `[!NOTE]` 提示框，确保桌面端与移动端均首屏直见、兼容深浅色模式，且不破坏居中头图排版结构。
 
 ### 验证方式
+- `bash build.sh /tmp/MacOverseas-x-2133815343038796156.app && rm -rf /tmp/MacOverseas-x-2133815343038796156.app` 全量规则同步、20/20 `CompanionCore` & Swift↔JS 一致性单测、Launchpad UI 单测、Universal 2 编译与严格 Ad-hoc 验签全绿。
 - 核对 `AGENTS.md`、`Tools/loop/README.md`、`CHANGELOG.md` 差异与 T3 Code Loop 1 / Loop 2 定时任务更新结果。
 
 ## [v1.2.3] - 2026-12-18
