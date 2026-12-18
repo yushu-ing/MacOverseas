@@ -344,6 +344,10 @@ struct QwenBridgePublicStatus: Codable, Equatable {
     var systemPrompt: String
     var updatedAt: TimeInterval
 
+    var isHealthy: Bool {
+        installed && running && hostsActive && certTrusted
+    }
+
     static let notInstalled = QwenBridgePublicStatus(
         installed: false,
         running: false,
@@ -546,7 +550,13 @@ enum QwenBridgeCertTool {
     static func loadSecIdentity(p12Path: String, passphrase: String) throws -> SecIdentity {
         let data = try Data(contentsOf: URL(fileURLWithPath: p12Path))
         var rawItems: CFArray?
-        let options: [String: Any] = [kSecImportExportPassphrase as String: passphrase]
+        var options: [String: Any] = [kSecImportExportPassphrase as String: passphrase]
+        if #available(macOS 15.0, *) {
+            // Keep leaf identity strictly in process memory so the root LaunchDaemon never writes
+            // the leaf private key into System.keychain (where an ACL pinned to an earlier ad-hoc
+            // binary's CDHash causes -25308 errSecInteractionNotAllowed on TLS signing after upgrade).
+            options[kSecImportToMemoryOnly as String] = kCFBooleanTrue
+        }
         let status = SecPKCS12Import(data as CFData, options as CFDictionary, &rawItems)
         guard status == errSecSuccess,
               let items = rawItems as? [[String: Any]],
@@ -555,6 +565,41 @@ enum QwenBridgeCertTool {
             throw QwenBridgeCertError.invalidMaterial("SecPKCS12Import failed (OSStatus \(status))")
         }
         return (identityObj as! SecIdentity)
+    }
+
+    /// Parses `security find-certificate -a -Z -c prod-yabuli.qianwen.com -p` output and returns
+    /// ONLY SHA-1 fingerprints of leaf certificates issued by MacOverseas's own constrained CA,
+    /// so legacy polluted leaf certs/keys can be purged from System.keychain safely.
+    static func extractMacOverseasLeafCertSHA1s(fromSecurityFindOutput output: String) -> [String] {
+        let beginMarker = "-----BEGIN CERTIFICATE-----"
+        let endMarker = "-----END CERTIFICATE-----"
+        var result: [String] = []
+        var cursor = output.startIndex
+
+        while let startRange = output.range(of: beginMarker, range: cursor..<output.endIndex),
+              let endRange = output.range(of: endMarker, range: startRange.upperBound..<output.endIndex) {
+            let pemBody = String(output[startRange.upperBound..<endRange.lowerBound])
+                .components(separatedBy: .whitespacesAndNewlines)
+                .joined()
+            cursor = endRange.upperBound
+            guard let der = Data(base64Encoded: pemBody),
+                  let cert = SecCertificateCreateWithData(nil, der as CFData) else { continue }
+
+            var cnRef: CFString?
+            guard SecCertificateCopyCommonName(cert, &cnRef) == errSecSuccess,
+                  (cnRef as String?)?.lowercased() == QwenBridgeConstants.siriHost else { continue }
+
+            let issuerData = (SecCertificateCopyNormalizedIssuerSequence(cert) as Data?) ?? Data()
+            let issuerASCII = String(decoding: issuerData, as: UTF8.self).lowercased()
+            guard issuerASCII.contains("macoverseas qwenbridge local ca")
+                    || issuerASCII.contains("macoverseas local constrained ca") else { continue }
+
+            let sha1 = QwenBridgeTrustTool.sha1Hex(of: cert)
+            if sha1.count == 40 && !result.contains(sha1) {
+                result.append(sha1)
+            }
+        }
+        return result
     }
 
     @discardableResult
@@ -1062,6 +1107,140 @@ enum QwenProtocol {
         )
     }
 
+    /// Incremental SSE frame builder for Apple Yabuli / Qwen structured text responses.
+    /// Produces byte-compatible frames for both real-time token streaming and batch responses.
+    struct StructuredSSEStream {
+        let contentKey: String
+        let continueURL: String
+        let model: String
+        let sessionID: String
+        let resumed: Bool
+        let nowSec: Int
+        let responseID: String
+        let choiceID: String
+        private var started = false
+        private(set) var fullJSON = ""
+
+        init(
+            contentKey: String,
+            continueURL: String,
+            model: String,
+            sessionID: String,
+            resumed: Bool,
+            nowSec: Int = Int(Date().timeIntervalSince1970)
+        ) {
+            self.contentKey = contentKey
+            self.continueURL = continueURL
+            self.model = model
+            self.sessionID = sessionID
+            self.resumed = resumed
+            self.nowSec = nowSec
+            self.responseID = "resp_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+            self.choiceID = "choice_" + UUID().uuidString.lowercased()
+        }
+
+        private var jsonHead: String { "{\(QwenProtocol.jsonEscapeString(contentKey)):\"" }
+
+        func openingFrames() -> String {
+            var out = QwenProtocol.openingSSE(
+                sessionID: sessionID,
+                resumed: resumed,
+                responseID: responseID,
+                choiceID: choiceID,
+                continueURL: continueURL,
+                nowSec: nowSec
+            )
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].added", payload: [
+                "choice_index": 0,
+                "item": QwenProtocol.messageItem(content: []),
+                "index": 0,
+            ])
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].added", payload: [
+                "item_index": 0,
+                "choice_index": 0,
+                "index": 0,
+                "content": QwenProtocol.textPart(""),
+            ])
+            return out
+        }
+
+        mutating func deltaFrame(forTextChunk chunk: String) -> String {
+            guard !chunk.isEmpty else { return "" }
+            let fragment = (started ? "" : jsonHead) + QwenProtocol.jsonEscapeInner(chunk)
+            started = true
+            fullJSON += fragment
+            return QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].text.value.delta", payload: [
+                "item_index": 0,
+                "choice_index": 0,
+                "content_index": 0,
+                "delta": fragment,
+            ])
+        }
+
+        mutating func closingFrames(trailingMembers: String, citations: [QwenURLCitation]) -> String {
+            var out = ""
+            let tail = (started ? "" : jsonHead) + "\"" + trailingMembers + "}"
+            started = true
+            fullJSON += tail
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].text.value.delta", payload: [
+                "item_index": 0,
+                "choice_index": 0,
+                "content_index": 0,
+                "delta": tail,
+            ])
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].text.value.done", payload: [
+                "item_index": 0,
+                "choice_index": 0,
+                "content_index": 0,
+                "value": fullJSON,
+            ])
+
+            let annList: [[String: Any]] = citations.map { c in
+                [
+                    "type": "url_citation",
+                    "url_citation": ["url": c.url, "title": c.title],
+                ]
+            }
+            for (i, ann) in annList.enumerated() {
+                out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].text.annotations[].added", payload: [
+                    "annotation": ann,
+                    "item_index": 0,
+                    "choice_index": 0,
+                    "content_index": 0,
+                    "index": i,
+                ])
+            }
+
+            let content = QwenProtocol.textPart(fullJSON, annotations: annList)
+            let msg = QwenProtocol.messageItem(content: [content])
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].message.content[].done", payload: [
+                "item_index": 0,
+                "choice_index": 0,
+                "index": 0,
+                "content": content,
+            ])
+            out += QwenProtocol.sseFrame(event: "session.response.choices[].items[].done", payload: [
+                "choice_index": 0,
+                "item": msg,
+                "index": 0,
+            ])
+            out += QwenProtocol.closingSSE(
+                sessionID: sessionID,
+                responseID: responseID,
+                choiceID: choiceID,
+                continueURL: continueURL,
+                output: [msg],
+                model: model,
+                nowSec: nowSec
+            )
+            return out
+        }
+    }
+
+    static func siriTextTrailingMembers(summary: String) -> String {
+        ", \"suggestions\":[\"\", \"\", \"\"], \"summary\": \(jsonEscapeString(summary))"
+    }
+
     private static func buildStructuredTextSSE(
         text: String,
         contentKey: String,
@@ -1073,80 +1252,19 @@ enum QwenProtocol {
         citations: [QwenURLCitation],
         nowSec: Int
     ) -> String {
-        let responseID = "resp_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-        let choiceID = "choice_" + UUID().uuidString.lowercased()
-        var out = openingSSE(sessionID: sessionID, resumed: resumed, responseID: responseID, choiceID: choiceID, continueURL: continueURL, nowSec: nowSec)
-        out += sseFrame(event: "session.response.choices[].items[].added", payload: [
-            "choice_index": 0,
-            "item": messageItem(content: []),
-            "index": 0,
-        ])
-        out += sseFrame(event: "session.response.choices[].items[].message.content[].added", payload: [
-            "item_index": 0,
-            "choice_index": 0,
-            "index": 0,
-            "content": textPart(""),
-        ])
-
-        let head = "{\(jsonEscapeString(contentKey)):\""
-        var full = ""
-        var started = false
+        var stream = StructuredSSEStream(
+            contentKey: contentKey,
+            continueURL: continueURL,
+            model: model,
+            sessionID: sessionID,
+            resumed: resumed,
+            nowSec: nowSec
+        )
+        var out = stream.openingFrames()
         for chunk in splitChunks(text) {
-            let fragment = (started ? "" : head) + jsonEscapeInner(chunk)
-            started = true
-            full += fragment
-            out += sseFrame(event: "session.response.choices[].items[].message.content[].text.value.delta", payload: [
-                "item_index": 0,
-                "choice_index": 0,
-                "content_index": 0,
-                "delta": fragment,
-            ])
+            out += stream.deltaFrame(forTextChunk: chunk)
         }
-        let tail = (started ? "" : head) + "\"" + trailingMembers + "}"
-        full += tail
-        out += sseFrame(event: "session.response.choices[].items[].message.content[].text.value.delta", payload: [
-            "item_index": 0,
-            "choice_index": 0,
-            "content_index": 0,
-            "delta": tail,
-        ])
-        out += sseFrame(event: "session.response.choices[].items[].message.content[].text.value.done", payload: [
-            "item_index": 0,
-            "choice_index": 0,
-            "content_index": 0,
-            "value": full,
-        ])
-
-        let annList: [[String: Any]] = citations.map { c in
-            [
-                "type": "url_citation",
-                "url_citation": ["url": c.url, "title": c.title],
-            ]
-        }
-        for (i, ann) in annList.enumerated() {
-            out += sseFrame(event: "session.response.choices[].items[].message.content[].text.annotations[].added", payload: [
-                "annotation": ann,
-                "item_index": 0,
-                "choice_index": 0,
-                "content_index": 0,
-                "index": i,
-            ])
-        }
-
-        let content = textPart(full, annotations: annList)
-        let msg = messageItem(content: [content])
-        out += sseFrame(event: "session.response.choices[].items[].message.content[].done", payload: [
-            "item_index": 0,
-            "choice_index": 0,
-            "index": 0,
-            "content": content,
-        ])
-        out += sseFrame(event: "session.response.choices[].items[].done", payload: [
-            "choice_index": 0,
-            "item": msg,
-            "index": 0,
-        ])
-        out += closingSSE(sessionID: sessionID, responseID: responseID, choiceID: choiceID, continueURL: continueURL, output: [msg], model: model, nowSec: nowSec)
+        out += stream.closingFrames(trailingMembers: trailingMembers, citations: citations)
         return out
     }
 

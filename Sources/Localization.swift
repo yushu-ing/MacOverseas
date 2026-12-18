@@ -2,14 +2,22 @@ import Foundation
 
 enum AppLanguage: String, CaseIterable, Equatable {
     case zhHans = "zh-Hans"
-    case en = "en"
     case ja = "ja"
+    case en = "en"
 
     var displayName: String {
         switch self {
         case .zhHans: return "简体中文"
-        case .en: return "English"
         case .ja: return "日本語"
+        case .en: return "English"
+        }
+    }
+
+    var topbarShortTitle: String {
+        switch self {
+        case .zhHans: return "中文"
+        case .ja: return "日本語"
+        case .en: return "EN"
         }
     }
 }
@@ -17,23 +25,23 @@ enum AppLanguage: String, CaseIterable, Equatable {
 enum AppLanguagePreference: String, CaseIterable, Equatable {
     case system = "system"
     case zhHans = "zh-Hans"
-    case en = "en"
     case ja = "ja"
+    case en = "en"
 
     func menuTitle(current: AppLanguage) -> String {
         switch self {
         case .system:
             switch current {
             case .zhHans: return "跟随系统语言"
-            case .en: return "Follow System Language"
             case .ja: return "システム言語に従う"
+            case .en: return "Follow System"
             }
         case .zhHans:
             return "简体中文"
-        case .en:
-            return "English"
         case .ja:
             return "日本語"
+        case .en:
+            return "English"
         }
     }
 }
@@ -65,23 +73,19 @@ enum AppLanguageManager {
         switch preference {
         case .zhHans:
             return .zhHans
-        case .en:
-            return .en
         case .ja:
             return .ja
+        case .en:
+            return .en
         case .system:
-            // Scan the full macOS preferredLanguages list in priority order:
-            // - ["zh-Hans-CN", "en-US"] / ["zh-Hant-TW", "en-US"] -> .zhHans
-            // - ["ja-JP", "en-US"] -> .ja
-            // - ["en-US", "ja-JP"] -> .en
-            // - All other global locales (de-DE, fr-FR, ko-KR, etc.) fall back to .en.
+            // Scan the full macOS preferredLanguages list in priority order matching macOS Bundle `.lproj` lookup.
             for raw in preferredLanguages {
                 let lower = raw.lowercased()
-                if lower.hasPrefix("zh") || lower.hasPrefix("yue") {
-                    return .zhHans
-                }
                 if lower.hasPrefix("ja") {
                     return .ja
+                }
+                if lower.hasPrefix("zh") || lower.hasPrefix("yue") {
+                    return .zhHans
                 }
                 if lower.hasPrefix("en") {
                     return .en
@@ -137,10 +141,14 @@ enum AppLanguageManager {
 }
 
 @inline(__always)
-func L(_ zh: @autoclosure () -> String, en: @autoclosure () -> String, ja: @autoclosure () -> String) -> String {
+func L(
+    _ zh: @autoclosure () -> String,
+    ja: @autoclosure () -> String,
+    en: @autoclosure () -> String
+) -> String {
     switch AppLanguageManager.current {
     case .zhHans: return zh()
-    case .en: return en()
     case .ja: return ja()
+    case .en: return en()
     }
 }

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-OUT_APP="${1:-$ROOT/dist/Mac外区伴侣.app}"
+OUT_APP="${1:-$ROOT/dist/Mac解锁助手.app}"
 VENDOR_AI="$ROOT/Vendor/enableMacosAI"
 BUILD_TMP="$(mktemp -d)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
@@ -130,7 +130,7 @@ swiftc "${BUILD_FLAGS[@]}" -target x86_64-apple-macos13.0 "${APP_SOURCES[@]}" -o
 lipo -create -output "$BUILD_TMP/MacOverseas" "$BUILD_TMP/MacOverseas-arm64" "$BUILD_TMP/MacOverseas-x86_64"
 
 echo "[8/9] Assembling all-in-one app bundle..."
-STAGE_APP="$BUILD_TMP/Mac外区伴侣.app"
+STAGE_APP="$BUILD_TMP/Mac解锁助手.app"
 mkdir -p "$STAGE_APP/Contents/MacOS" "$STAGE_APP/Contents/Helpers" "$STAGE_APP/Contents/Resources/enableMacosAI"
 cp "$BUILD_TMP/MacOverseas" "$STAGE_APP/Contents/MacOS/MacOverseas"
 chmod 755 "$STAGE_APP/Contents/MacOS/MacOverseas"
@@ -147,8 +147,8 @@ cp "$ROOT/Resources/qr-qq-channel.png" "$STAGE_APP/Contents/Resources/qr-qq-chan
 cp "$ROOT/Resources/qr-wechat-mp.jpg" "$STAGE_APP/Contents/Resources/qr-wechat-mp.jpg"
 cp "$ROOT/Resources/icon-multi-ai-bridge.png" "$STAGE_APP/Contents/Resources/icon-multi-ai-bridge.png"
 cp -R "$ROOT/Resources/zh-Hans.lproj" "$STAGE_APP/Contents/Resources/zh-Hans.lproj"
-cp -R "$ROOT/Resources/en.lproj" "$STAGE_APP/Contents/Resources/en.lproj"
 cp -R "$ROOT/Resources/ja.lproj" "$STAGE_APP/Contents/Resources/ja.lproj"
+cp -R "$ROOT/Resources/en.lproj" "$STAGE_APP/Contents/Resources/en.lproj"
 
 echo "[9/9] Ad-hoc signing & verifying..."
 codesign --force --sign - --entitlements "$ROOT/Entitlements.plist" "$STAGE_APP"

@@ -10,9 +10,15 @@ import QuartzCore
         let suite = "MacOverseas.OfficialTest." + UUID().uuidString
         let prefs = UserDefaults(suiteName: suite)!
         let board = NSPasteboard.withUniqueName()
-        defer { board.releaseGlobally(); prefs.removePersistentDomain(forName: suite) }
-        // Start UI tests deterministically in zh-Hans regardless of host macOS locale
-        AppLanguageManager.apply(preference: .zhHans, defaults: prefs)
+        let keyStoreTmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacOverseasKeyStoreTest-\(UUID().uuidString).json")
+        QwenBridgeClientKeyStore.testStorageURL = keyStoreTmp
+        defer {
+            board.releaseGlobally()
+            prefs.removePersistentDomain(forName: suite)
+            QwenBridgeClientKeyStore.clearAll()
+            QwenBridgeClientKeyStore.testStorageURL = nil
+        }
 
         // 0. Built-in RegionSpoof bundled file SHA-256 verification & output classifier (zero sudo)
         if CommandLine.arguments.count > 1 {
@@ -349,7 +355,7 @@ import QuartzCore
         precondition(tiles[0].frame.minX == 28 && tiles[3].frame.maxX == 672, "4x2 tile grid must stay symmetric with 28px side margins")
         precondition(tiles[0].frame.width == 152 && tiles[0].frame.height == 122, "4x2 tiles must use 152x122 geometry")
         precondition(tiles[4].frame.minY > tiles[0].frame.maxY, "second row must sit cleanly below first row")
-        precondition(tiles[1].tileID == .chatgptExtension && tiles[2].tileID == .qwenBridge && tiles[2].tileID.tileCaption == "桥接任何模型 27.3+")
+        precondition(tiles[1].tileID == .chatgptExtension && tiles[2].tileID == .qwenBridge && tiles[2].tileID.tileCaption == "Siri 使用任何模型")
         precondition(!GlassMotion.enabled && tiles.allSatisfy { $0.status == .checking })
 
         // The center must stay fixed even for non-default AppKit anchors and odd panel sizes.
@@ -658,7 +664,7 @@ import QuartzCore
             findButton("纯净度 72 · 较纯净", inside: rootView)!,
             findButton("问题反馈", inside: rootView)!,
             findButton("鼓励作者", inside: rootView)!,
-            findButton("中/EN", inside: rootView)!,
+            findButton("中文", inside: rootView)!,
             findButton("更多", inside: rootView)!,
         ]
         precondition(topPills[0].frame.minX >= 84, "topbar must leave clearance for macOS traffic lights")
@@ -688,7 +694,7 @@ import QuartzCore
         precondition(findButton("打开 X 私信", inside: app.overlay!.body) != nil)
         click("复制脱敏体检报告")
         let copiedFeedbackReport = board.string(forType: .string) ?? ""
-        precondition(copiedFeedbackReport.contains("Mac外区伴侣") && !copiedFeedbackReport.contains("45.78.76.111"))
+        precondition(copiedFeedbackReport.contains("Mac解锁助手") && !copiedFeedbackReport.contains("45.78.76.111"))
         precondition(findButton("已复制脱敏报告", inside: app.overlay!.body) != nil)
         click("复制频道号")
         precondition(board.string(forType: .string) == "XiaoyuBoi001")
@@ -706,98 +712,19 @@ import QuartzCore
         click("关闭")
         precondition(app.overlay == nil && findButton("问题反馈", inside: rootView)!.isEnabled)
 
-        // Verify 1-click topbar "中/EN" toggle to English, 4-item right-click language menu, zero topbar overlap / text clipping, English modals, and Japanese via preference menu
-        let langPill = findButton("中/EN", inside: rootView) as! LaunchActionButton
-        precondition(langPill.contextMenuBuilder?().items.count == 4, "language pill right-click menu must expose Follow System / zh-Hans / en / ja")
-        click("中/EN")
+        // Verify 1-click topbar trilingual toggle (中文 -> 日本語 -> EN -> 中文), right-click 4-item language menu, zero topbar overlap / text clipping, Japanese & English modals, and full restoration to Chinese
+        let langPill = findButton("中文", inside: rootView) as! LaunchActionButton
+        precondition(langPill.contextMenuBuilder?().items.count == 4, "language pill right-click menu must expose Follow System / zh-Hans / ja / en")
+        click("中文")
         rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .en && app.window.title == "MacOverseas", "1-click topbar 中/EN toggle switches to English and updates window title")
-
-        let enTopPills: [NSButton] = [
-            findButton("MacGPS", inside: rootView)!,
-            findButton("Purity 72 · Good", inside: rootView)!,
-            findButton("Feedback", inside: rootView)!,
-            findButton("Star", inside: rootView)!,
-            findButton("中/EN", inside: rootView)!,
-            findButton("More", inside: rootView)!,
-        ]
-        precondition(enTopPills[0].frame.minX >= 84, "English topbar must leave clearance for traffic lights")
-        for i in 0..<(enTopPills.count - 1) {
-            precondition(enTopPills[i].frame.maxX + 4 <= enTopPills[i + 1].frame.minX, "English topbar pills must not overlap")
-        }
-        precondition(enTopPills.last!.frame.maxX <= rootView.bounds.width - 10)
-        for pill in enTopPills.dropLast() {
-            let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
-            let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
-            let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "English topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
-        }
-        for worstEnLabel in ["Purity 100 · Clean", "Purity 25 · Low", "Checking…", "Offline"] {
-            let font = NSFont.systemFont(ofSize: 12, weight: .medium)
-            let textW = ceil((worstEnLabel as NSString).size(withAttributes: [.font: font]).width)
-            let availW = enTopPills[1].bounds.width - 20 - (enTopPills[1].image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "English cleanliness pill label truncated: '\(worstEnLabel)' needs \(textW)px > \(availW)px")
-        }
-        for tileID in LaunchpadTileID.allCases {
-            let w = ceil((tileID.tileCaption as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).width)
-            precondition(w <= 136, "English tile caption truncated: '\(tileID.tileCaption)' width=\(w)")
-        }
-
-        // Open English modals and verify buttons, X-first global feedback ordering, web AI ordering, and Recovery zero-sudo restore
-        click("Purity 72 · Good")
-        precondition(app.overlay != nil)
-        precondition(findButton("Re-check", inside: app.overlay!.body) != nil)
-        precondition(findButton("Copy Report", inside: app.overlay!.body) != nil)
-        precondition(findButton("Ask AI to Fix", inside: app.overlay!.body) != nil)
-        click("Close")
-        precondition(app.overlay == nil)
-
-        click("Feedback")
-        precondition(app.overlay != nil)
-        precondition(findButton("Open GitHub Issue", inside: app.overlay!.body) != nil)
-        precondition(findButton("Copy Redacted Report", inside: app.overlay!.body) != nil)
-        let enXBtn = findButton("DM on X", inside: app.overlay!.body)!
-        let enQQBtn = findButton("Copy ID", inside: app.overlay!.body)!
-        precondition(
-            enXBtn.convert(enXBtn.bounds, to: app.overlay!.body).minY < enQQBtn.convert(enQQBtn.bounds, to: app.overlay!.body).minY,
-            "English feedback modal must promote X DM above QQ/WeChat cards"
-        )
-        precondition(findButton("Zoom QR", inside: app.overlay!.body) != nil)
-        click("Close")
-        precondition(app.overlay == nil)
-
-        precondition(
-            Array(AIAssistantCatalog.webTargets.prefix(3).map(\.id)) == [.chatgptWeb, .claudeWeb, .geminiWeb],
-            "English web AI list must prioritize ChatGPT, Claude, and Gemini"
-        )
-
-        prefs.set("de_DE", forKey: "originalAppleLocaleBackup")
-        click("Safe Restore")
-        rootView.layoutSubtreeIfNeeded()
-        precondition(findButton("Restore Region Only (No Admin)", inside: app.overlay!.body) != nil, "English Recovery modal exposes zero-sudo region restore when backed up")
-        click("Close")
-        prefs.removeObject(forKey: "originalAppleLocaleBackup")
-        precondition(app.overlay == nil)
-
-        app.apply(snapshot: snap, confirmed: ["gpt.step2"])
-        rootView.layoutSubtreeIfNeeded()
-        click("Let AI Fix It")
-        precondition(findButton("View / Copy All", inside: app.overlay!.body) != nil)
-        precondition(findButton("More AI ▾", inside: app.overlay!.body) != nil)
-        click("Close")
-        precondition(app.overlay == nil)
-
-        // Switch to Japanese via right-click/menu preference and verify full Japanese layout & modals remain intact
-        app.setLanguagePreference(.ja)
-        rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .ja && app.window.title == "MacOverseas", "Japanese preference switches to Japanese and keeps MacOverseas title")
+        precondition(AppLanguageManager.current == .ja && app.window.title == "MacOverseas", "1-click topbar 中文 toggle switches to Japanese and updates window title")
 
         let jaTopPills: [NSButton] = [
             findButton("MacGPS 位置", inside: rootView)!,
             findButton("清浄度 72 · 良好", inside: rootView)!,
             findButton("お問合せ", inside: rootView)!,
             findButton("Starで応援", inside: rootView)!,
-            findButton("中/EN", inside: rootView)!,
+            findButton("日本語", inside: rootView)!,
             findButton("その他", inside: rootView)!,
         ]
         precondition(jaTopPills[0].frame.minX >= 84, "Japanese topbar must leave clearance for traffic lights")
@@ -869,29 +796,105 @@ import QuartzCore
         click("閉じる")
         precondition(app.overlay == nil)
 
-        // 1-click topbar "中/EN" from Japanese switches to English, then clicking again switches back to Chinese
-        click("中/EN")
+        // 1-click topbar "日本語" toggle to English and verify full English layout, zero truncation/overlap, modals & web AI order
+        app.apply(snapshot: readySnap, confirmed: ["gpt.step2"])
         rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .en && app.window.title == "MacOverseas", "1-click 中/EN from Japanese switches to English")
-        click("中/EN")
+        click("日本語")
         rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac外区伴侣")
+        precondition(AppLanguageManager.current == .en && app.window.title == "MacOverseas", "1-click topbar 日本語 toggle switches to English")
+
+        let enTopPills: [NSButton] = [
+            findButton("MacGPS", inside: rootView)!,
+            findButton("Purity 72 · Good", inside: rootView)!,
+            findButton("Support", inside: rootView)!,
+            findButton("Star Repo", inside: rootView)!,
+            findButton("EN", inside: rootView)!,
+            findButton("More", inside: rootView)!,
+        ]
+        precondition(enTopPills[0].frame.minX >= 84, "English topbar must leave clearance for traffic lights")
+        for i in 0..<(enTopPills.count - 1) {
+            precondition(enTopPills[i].frame.maxX + 4 <= enTopPills[i + 1].frame.minX, "English topbar pills must not overlap")
+        }
+        precondition(enTopPills.last!.frame.maxX <= rootView.bounds.width - 10)
+        for pill in enTopPills.dropLast() {
+            let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
+            let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
+            let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
+            precondition(textW <= availW + 1, "English topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
+        }
+        for worstEnLabel in ["Purity 100 · Pure", "Purity 25 · Risk", "Checking Net…", "Not Checked"] {
+            let font = NSFont.systemFont(ofSize: 12, weight: .medium)
+            let textW = ceil((worstEnLabel as NSString).size(withAttributes: [.font: font]).width)
+            let availW = enTopPills[1].bounds.width - 20 - (enTopPills[1].image?.size.width ?? 0) - 5
+            precondition(textW <= availW + 1, "English cleanliness pill label truncated: '\(worstEnLabel)' needs \(textW)px > \(availW)px")
+        }
+        for tileID in LaunchpadTileID.allCases {
+            let w = ceil((tileID.tileCaption as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).width)
+            precondition(w <= 136, "English tile caption truncated: '\(tileID.tileCaption)' width=\(w)")
+        }
+        precondition(tiles[2].tileID.tileCaption == "Any AI for Siri", "English tile #3 caption must be 'Any AI for Siri'")
+
+        click("Purity 72 · Good")
+        precondition(app.overlay != nil)
+        precondition(findButton("Recheck", inside: app.overlay!.body) != nil)
+        precondition(findButton("Copy Report", inside: app.overlay!.body) != nil)
+        precondition(findButton("Fix with AI", inside: app.overlay!.body) != nil)
+        click("Close")
+        precondition(app.overlay == nil)
+
+        click("Support")
+        precondition(app.overlay != nil)
+        precondition(findButton("Open GitHub Issue", inside: app.overlay!.body) != nil)
+        let enXBtn = findButton("DM on X", inside: app.overlay!.body)!
+        let enQQBtn = findButton("Copy ID", inside: app.overlay!.body)!
+        precondition(
+            enXBtn.convert(enXBtn.bounds, to: app.overlay!.body).minY < enQQBtn.convert(enQQBtn.bounds, to: app.overlay!.body).minY,
+            "English feedback modal must promote X DM above QQ/WeChat cards"
+        )
+        precondition(findButton("Zoom QR", inside: app.overlay!.body) != nil)
+        click("Close")
+        precondition(app.overlay == nil)
+
+        precondition(
+            Array(AIAssistantCatalog.webTargets.prefix(3).map(\.id)) == [.chatgptWeb, .claudeWeb, .geminiWeb],
+            "English web AI list must prioritize ChatGPT, Claude, and Gemini"
+        )
+
+        prefs.set("en_US", forKey: "originalAppleLocaleBackup")
+        click("Restore")
+        rootView.layoutSubtreeIfNeeded()
+        precondition(findButton("Restore System Region (No Password)", inside: app.overlay!.body) != nil, "English Recovery modal exposes zero-sudo region restore when backed up")
+        click("Close")
+        prefs.removeObject(forKey: "originalAppleLocaleBackup")
+
+        app.apply(snapshot: snap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        click("Fix with AI")
+        precondition(findButton("View / Copy", inside: app.overlay!.body) != nil)
+        precondition(findButton("More AI ▾", inside: app.overlay!.body) != nil)
+        click("Close")
+        precondition(app.overlay == nil)
+
+        // 1-click topbar "EN" toggle back to Chinese and verify full restoration
+        click("EN")
+        rootView.layoutSubtreeIfNeeded()
+        precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac解锁助手")
         precondition(findButton("MacGPS 定位", inside: rootView) != nil && findButton("问题反馈", inside: rootView) != nil)
 
-        // Verify star pill always displays "鼓励作者" / "Star" / "Starで応援" even after user has starred
+        // Verify star pill always displays "鼓励作者" / "Starで応援" / "Star Repo" even after user has starred
         prefs.set(true, forKey: "hasStarredAuthorV11")
-        click("中/EN")
-        rootView.layoutSubtreeIfNeeded()
-        precondition(findButton("Star", inside: rootView) != nil, "English star pill must keep 'Star' after starring")
-        app.setLanguagePreference(.ja)
+        click("中文")
         rootView.layoutSubtreeIfNeeded()
         precondition(findButton("Starで応援", inside: rootView) != nil && findButton("応援に感謝", inside: rootView) == nil, "Japanese star pill must keep 'Starで応援' after starring")
-        app.setLanguagePreference(.zhHans)
+        click("日本語")
+        rootView.layoutSubtreeIfNeeded()
+        precondition(findButton("Star Repo", inside: rootView) != nil, "English star pill must keep 'Star Repo' after starring")
+        click("EN")
         rootView.layoutSubtreeIfNeeded()
         precondition(findButton("鼓励作者", inside: rootView) != nil && findButton("感谢鼓励", inside: rootView) == nil, "Chinese star pill must keep '鼓励作者' after starring")
         prefs.removeObject(forKey: "hasStarredAuthorV11")
 
-        // Verify macOS 15+ kext privacy approval copy stays single-paragraph & concise (zh-Hans + en + ja)
+        // Verify macOS 15+ kext privacy approval copy stays single-paragraph & concise (zh-Hans + ja + en)
         func assertCompactNotice(_ text: String, label: String) {
             precondition(!text.contains("\n"), "\(label) must remain a single concise paragraph")
             let field = NSTextField(wrappingLabelWithString: text)
@@ -904,15 +907,15 @@ import QuartzCore
             precondition(detailZh.contains("允许") && detailZh.contains("详细信息") && detailZh.contains("⌘Q"), "zh privacy approval guidance must cover Allow / Details & ⌘Q restart concisely")
             assertCompactNotice(detailZh, label: "zh privacy approval notice")
         }
-        AppLanguageManager.withLanguage(.en) {
-            let detailEn = AppDelegate.privacyApprovalNoticeDetails()
-            precondition(detailEn.contains("Allow") && detailEn.contains("Details") && detailEn.contains("⌘Q"), "en privacy approval guidance must cover Allow / Details & ⌘Q restart concisely")
-            assertCompactNotice(detailEn, label: "en privacy approval notice")
-        }
         AppLanguageManager.withLanguage(.ja) {
             let detailJa = AppDelegate.privacyApprovalNoticeDetails()
             precondition(detailJa.contains("許可") && detailJa.contains("詳細") && detailJa.contains("⌘Q"), "ja privacy approval guidance must cover Allow / Details & ⌘Q restart concisely")
             assertCompactNotice(detailJa, label: "ja privacy approval notice")
+        }
+        AppLanguageManager.withLanguage(.en) {
+            let detailEn = AppDelegate.privacyApprovalNoticeDetails()
+            precondition(detailEn.contains("Allow") && detailEn.contains("Details") && detailEn.contains("⌘Q"), "en privacy approval guidance must cover Allow / Details & ⌘Q restart concisely")
+            assertCompactNotice(detailEn, label: "en privacy approval notice")
         }
 
         // Verify macOS 27.3 Qwen -> ChatGPT routing across all hardware/account/cache sub-cases (zh-Hans + ja)
@@ -1160,39 +1163,119 @@ import QuartzCore
         precondition(app.overlay != nil && findButton("保存并热更新", inside: app.overlay!.body) != nil && findButton("停用并彻底清理", inside: app.overlay!.body) != nil, "Installed QwenBridge tile must open hot-reload & full uninstall modal")
         click("关闭")
 
-        // English + Japanese localization + header geometry check + QwenBridge 27.3+ tile & Recovery button
-        app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
-        click("中/EN")
-        rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .en && tiles[2].status == .bridgeReady)
-        let enHeadingLabel = grid.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "What to unlock?" }!
-        let enHeadingW = ceil((enHeadingLabel.stringValue as NSString).size(withAttributes: [.font: enHeadingLabel.font!]).width)
-        let enRecBtn = findButton("Safe Restore", inside: rootView)!
-        let enBatchBtn = findButton("Let AI Fix It", inside: rootView)!
-        precondition(enHeadingW <= enHeadingLabel.frame.width, "en heading truncated: \(enHeadingW) > \(enHeadingLabel.frame.width)")
-        precondition(enHeadingLabel.frame.minX + enHeadingW + 8 <= enRecBtn.frame.minX, "en heading overlaps recovery button")
-        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 672, "en header layout overlaps")
-        for hdrBtn in [enRecBtn, enBatchBtn] {
-            let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
-            let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
-            let availW = hdrBtn.bounds.width - 20 - (hdrBtn.image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "en header button truncated: '\(hdrBtn.title)' needs \(textW)px > \(availW)px")
-        }
-        app.apply(snapshot: qwenBridgedSnap, confirmed: ["gpt.step2"])
-        rootView.layoutSubtreeIfNeeded()
-        precondition(tiles[2].status == .bridgeRunning)
-        click("Safe Restore")
-        precondition(app.overlay != nil && findButton("Stop & Remove Qwen Bridge", inside: app.overlay!.body) != nil, "English Recovery modal must localize QwenBridge uninstall button")
-        click("Close")
-        tiles[2].performClick(nil)
-        precondition(app.overlay != nil && findButton("Save & Reload", inside: app.overlay!.body) != nil && findButton("Stop & Remove", inside: app.overlay!.body) != nil, "English QwenBridge modal buttons must be localized")
-        precondition(findButton("Use Relay", inside: app.overlay!.body) != nil, "English QwenBridge modal must localize relay switch button")
-        click("Close")
+        // Healthy QwenBridge + System Settings Qwen disabled -> orange 待开千问 status + direct Siri Settings guidance across tile, ChatGPT step, modal & outcome notice
+        let qwenBridgedDisabledSnap = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility,
+            qwenBridge: healthyBridge,
+            systemQwenExtension: .disabled
+        )
+        let qwenBridgedEnabledSnap = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility,
+            qwenBridge: healthyBridge,
+            systemQwenExtension: .enabled
+        )
+        precondition(
+            LaunchpadState(snapshot: qwenBridgedEnabledSnap, manualConfirmed: []).status(for: .chatgptExtension) == .available,
+            "enabled System Qwen with healthy bridge must satisfy ChatGPT tile even with empty manualConfirmed"
+        )
 
-        app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
-        app.setLanguagePreference(.ja)
+        app.apply(snapshot: qwenBridgedDisabledSnap, confirmed: ["gpt.step2"])
         rootView.layoutSubtreeIfNeeded()
-        precondition(tiles[2].tileID.tileCaption == "任意モデル橋 27.3+" && tiles[2].status == .bridgeReady)
+        precondition(tiles[2].status == .bridgeNeedsQwen && tiles[2].status?.label == "待开千问", "running bridge with disabled System Qwen must show orange 待开千问 status")
+        precondition(app.state?.status(for: .chatgptExtension) == .remaining(1), "ChatGPT tile must remain 1-step pending when System Qwen is disabled")
+
+        // Clicking ChatGPT tile directly guides to System Settings -> Qwen instead of showing the 3-card chooser
+        tiles[1].performClick(nil)
+        precondition(app.overlay != nil && findButton("打开 Siri 设置去开千问", inside: app.overlay!.body) != nil, "ChatGPT tile must open direct Siri Settings Qwen guidance when bridge is already running")
+        click("关闭")
+
+        // Clicking QwenBridge tile shows orange reminder + inline 打开 Siri 设置 button without truncation
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil, "bridgeNeedsQwen tile must still open QwenBridge modal")
+        let zhInlineSiriBtn = findButton("打开 Siri 设置", inside: app.overlay!.body)
+        precondition(zhInlineSiriBtn != nil, "QwenBridge modal must expose inline 打开 Siri 设置 button when System Qwen is disabled")
+        let disabledModalFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body)
+        if let warnSub = disabledModalFields.first(where: { $0.stringValue.contains("还差 1 步") }) {
+            let neededW = ceil(warnSub.sizeThatFits(NSSize(width: 2000, height: 24)).width)
+            precondition(neededW <= warnSub.frame.width + 2, "zh disabled-Qwen modal subtitle truncated: \(neededW) > \(warnSub.frame.width)")
+        } else {
+            fatalError("expected orange disabled-Qwen subtitle inside QwenBridge modal")
+        }
+        click("关闭")
+
+        // Outcome modal when System Qwen is disabled promotes orange final-step guidance with non-truncated primary & secondary buttons
+        app.presentQwenBridgeOutcome(.installed(detail: "桥接已启动"), isUpdate: false, qwenExtensionState: .disabled)
+        precondition(app.overlay != nil, "disabled-Qwen outcome notice must open")
+        let zhGoQwenBtn = findButton("打开 Siri 设置开千问", inside: app.overlay!.body)
+        let zhRefBtn = findButton("我已开启，刷新", inside: app.overlay!.body)
+        precondition(zhGoQwenBtn != nil && zhRefBtn != nil, "disabled-Qwen outcome notice must show primary 打开 Siri 设置开千问 and secondary 我已开启，刷新")
+        for b in [zhGoQwenBtn!, zhRefBtn!] {
+            let font = b.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+            let tw = ceil((b.title as NSString).size(withAttributes: [.font: font]).width)
+            precondition(tw <= b.frame.width - 14, "zh outcome button truncated: '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
+        }
+        click("关闭")
+
+        // Verify QwenBridgeClientKeyStore (0600 local persistence), modal key auto-prefill, imageMode/checkbox sync, helper outdated banner & tile tooltip
+        QwenBridgeClientKeyStore.save(apiKey: "sk-saved-openai", provider: .openai, baseURL: "https://api.openai.com/v1")
+        QwenBridgeClientKeyStore.save(apiKey: "sk-saved-relay", provider: .custom, baseURL: "https://relay.example.test/v1")
+        precondition(QwenBridgeClientKeyStore.load(provider: .openai, baseURL: "https://api.openai.com/v1") == "sk-saved-openai", "client key store must recall exact OpenAI key")
+        precondition(QwenBridgeClientKeyStore.load(provider: .custom, baseURL: "https://relay.example.test/v1") == "sk-saved-relay", "client key store must recall exact custom relay key")
+        let ksAttrs = try? FileManager.default.attributesOfItem(atPath: keyStoreTmp.path)
+        let ksPerm = (ksAttrs?[.posixPermissions] as? NSNumber)?.intValue ?? 0
+        precondition((ksPerm & 0o777) == 0o600, "client key store file must enforce 0600 permissions (got \(String(ksPerm, radix: 8)))")
+
+        let outdatedBridgeSnap = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility,
+            qwenBridge: healthyBridge,
+            systemQwenExtension: .enabled,
+            qwenBridgeHelperOutdated: true
+        )
+        app.apply(snapshot: outdatedBridgeSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeNeedsUpgrade && tiles[2].status?.label == "需更新组件", "outdated helper must surface orange 需更新组件 on QwenBridge tile")
+        precondition(tiles[2].toolTip?.contains("gpt-5.4") == true, "running QwenBridge tile tooltip must display active model name")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("升级并热更新", inside: app.overlay!.body) != nil, "outdated helper modal must show 升级并热更新 primary button")
+        let outdatedFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body)
+        if let upSub = outdatedFields.first(where: { $0.stringValue.contains("新版桥接组件") }) {
+            let neededW = ceil(upSub.sizeThatFits(NSSize(width: 2000, height: 24)).width)
+            precondition(neededW <= upSub.frame.width + 2, "outdated helper subtitle truncated: \(neededW) > \(upSub.frame.width)")
+        } else {
+            fatalError("expected outdated helper orange subtitle in modal")
+        }
+        let secureFields = collectSubviews(of: NSSecureTextField.self, inside: app.overlay!.body)
+        precondition(secureFields.first?.stringValue == "sk-saved-openai", "QwenBridge modal must auto-prefill saved local API Key without asking user to re-paste")
+        let modalPopups = collectSubviews(of: NSPopUpButton.self, inside: app.overlay!.body)
+        let imagePopup = modalPopups.first { $0.itemTitles.contains("关闭画图") }!
+        precondition(!imagePopup.itemTitles.contains("自定义兼容"), "image mode popup must not expose non-functional 自定义兼容 option")
+        let modalCombos = collectSubviews(of: NSComboBox.self, inside: app.overlay!.body)
+        let imgCombo = modalCombos[1]
+        let imgCB = findButton("AI 画图与改图", inside: app.overlay!.body)!
+        precondition(imgCB.state == .on && imgCombo.isEnabled, "image checkbox and combo should start enabled")
+        imgCB.performClick(nil)
+        precondition(imgCB.state == .off && !imgCombo.isEnabled && imagePopup.selectedItem?.title == "关闭画图", "unchecking AI 画图与改图 must switch popup to 关闭画图 and disable image model combo")
+        imgCB.performClick(nil)
+        precondition(imgCB.state == .on && imgCombo.isEnabled && imagePopup.selectedItem?.title == "跟随对话服务商", "re-checking AI 画图与改图 must restore 跟随对话服务商 and enable image model combo")
+        click("关闭")
+
+        // Verify local SSE error extractor
+        let errSSE = "data: {\"session.response.choices[].items[].message.content[].text.value.done\":{\"value\":\"{\\\"content\\\":\\\"大模型调用失败：invalid_api_key\\\"}\"}}\n"
+        precondition(BuiltInQwenBridgeRunner.extractLocalBridgeErrorFromSSE(errSSE).contains("invalid_api_key"), "local bridge SSE error extractor must parse inner content error")
+        QwenBridgeClientKeyStore.clearAll()
+        precondition(!FileManager.default.fileExists(atPath: keyStoreTmp.path), "clearAll must remove local client key store cleanly")
+
+        // Japanese localization + header geometry check + QwenBridge 27.3+ tile & Recovery button
+        app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
+        click("中文")
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].tileID.tileCaption == "Siri で任意モデル" && tiles[2].status == .bridgeReady)
         let jaHeadingLabel = grid.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "何を有効にしますか？" }!
         let jaHeadingW = ceil((jaHeadingLabel.stringValue as NSString).size(withAttributes: [.font: jaHeadingLabel.font!]).width)
         let jaRecBtn = findButton("安全な復元", inside: rootView)!
@@ -1217,6 +1300,45 @@ import QuartzCore
         precondition(app.overlay != nil && findButton("保存して反映", inside: app.overlay!.body) != nil && findButton("停止・完全削除", inside: app.overlay!.body) != nil, "Japanese QwenBridge modal buttons must be localized")
         precondition(findButton("中継 API へ", inside: app.overlay!.body) != nil, "Japanese QwenBridge modal must localize relay switch button")
         click("閉じる")
+
+        // Japanese disabled-Qwen guidance check (tile status, modal inline button, outcome notice)
+        app.apply(snapshot: outdatedBridgeSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeNeedsUpgrade && tiles[2].status?.label == "更新あり", "Japanese outdated helper status must be 更新あり")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("更新して反映", inside: app.overlay!.body) != nil, "Japanese outdated helper modal must show 更新して反映 button")
+        let jaUpFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body)
+        if let jaUpSub = jaUpFields.first(where: { $0.stringValue.contains("新版コンポーネント") }) {
+            let neededW = ceil(jaUpSub.sizeThatFits(NSSize(width: 2000, height: 24)).width)
+            precondition(neededW <= jaUpSub.frame.width + 2, "ja outdated helper subtitle truncated: \(neededW) > \(jaUpSub.frame.width)")
+        } else {
+            fatalError("expected Japanese outdated helper subtitle")
+        }
+        click("閉じる")
+
+        app.apply(snapshot: qwenBridgedDisabledSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeNeedsQwen && tiles[2].status?.label == "Qwen 未有効", "Japanese disabled-Qwen tile status must be Qwen 未有効")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("Siri 設定を開く", inside: app.overlay!.body) != nil, "Japanese QwenBridge modal must show inline Siri 設定を開く button when Qwen is disabled")
+        let jaDisabledFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body)
+        if let jaWarnSub = jaDisabledFields.first(where: { $0.stringValue.contains("あと 1 歩") }) {
+            let neededW = ceil(jaWarnSub.sizeThatFits(NSSize(width: 2000, height: 24)).width)
+            precondition(neededW <= jaWarnSub.frame.width + 2, "ja disabled-Qwen modal subtitle truncated: \(neededW) > \(jaWarnSub.frame.width)")
+        } else {
+            fatalError("expected Japanese orange disabled-Qwen subtitle inside QwenBridge modal")
+        }
+        click("閉じる")
+        app.presentQwenBridgeOutcome(.installed(detail: "ok"), isUpdate: false, qwenExtensionState: .disabled)
+        let jaGoQwenBtn = findButton("Siri 設定を開く", inside: app.overlay!.body)
+        let jaRefBtn = findButton("有効化済み・再診断", inside: app.overlay!.body)
+        precondition(jaGoQwenBtn != nil && jaRefBtn != nil, "Japanese disabled-Qwen outcome notice must localize both buttons")
+        for b in [jaGoQwenBtn!, jaRefBtn!] {
+            let font = b.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+            let tw = ceil((b.title as NSString).size(withAttributes: [.font: font]).width)
+            precondition(tw <= b.frame.width - 14, "ja outcome button truncated: '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
+        }
+        click("閉じる")
         let jaPortConflict = BuiltInQwenBridgeRunner.parseOutput(
             command: "install",
             exitCode: 1,
@@ -1230,10 +1352,78 @@ import QuartzCore
         } else {
             fatalError("expected Japanese localized portConflict outcome")
         }
-        app.setLanguagePreference(.zhHans)
+        // English localization + header geometry + QwenBridge / outdated helper / disabled Qwen / port conflict checks
+        app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
+        click("日本語")
         rootView.layoutSubtreeIfNeeded()
+        precondition(AppLanguageManager.current == .en && tiles[2].tileID.tileCaption == "Any AI for Siri" && tiles[2].status == .bridgeReady)
+        let enHeadingLabel = grid.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "What to unlock?" }!
+        let enHeadingW = ceil((enHeadingLabel.stringValue as NSString).size(withAttributes: [.font: enHeadingLabel.font!]).width)
+        let enRecBtn = findButton("Restore", inside: rootView)!
+        let enBatchBtn = findButton("Fix with AI", inside: rootView)!
+        precondition(enHeadingW <= enHeadingLabel.frame.width, "en heading truncated: \(enHeadingW) > \(enHeadingLabel.frame.width)")
+        precondition(enHeadingLabel.frame.minX + enHeadingW + 8 <= enRecBtn.frame.minX, "en heading overlaps recovery button")
+        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 672, "en header layout overlaps")
+        for hdrBtn in [enRecBtn, enBatchBtn] {
+            let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
+            let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
+            let availW = hdrBtn.bounds.width - 20 - (hdrBtn.image?.size.width ?? 0) - 5
+            precondition(textW <= availW + 1, "en header button truncated: '\(hdrBtn.title)' needs \(textW)px > \(availW)px")
+        }
 
-        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, trilingual (zh-Hans/en/ja) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge 27.3+) + header recovery UI tests passed.")
+        app.apply(snapshot: qwenBridgedSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeRunning && tiles[2].status?.label == "Running")
+        click("Restore")
+        precondition(app.overlay != nil && findButton("Stop & Remove Qwen Bridge", inside: app.overlay!.body) != nil, "English Recovery modal must localize QwenBridge uninstall button")
+        click("Close")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("Save & Reload", inside: app.overlay!.body) != nil && findButton("Stop & Remove", inside: app.overlay!.body) != nil, "English QwenBridge modal buttons must be localized")
+        precondition(findButton("Use Relay", inside: app.overlay!.body) != nil, "English QwenBridge modal must localize relay switch button")
+        click("Close")
+
+        app.apply(snapshot: outdatedBridgeSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeNeedsUpgrade && tiles[2].status?.label == "Update Needed", "English outdated helper status must be Update Needed")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("Upgrade & Reload", inside: app.overlay!.body) != nil, "English outdated helper modal must show Upgrade & Reload button")
+        click("Close")
+
+        app.apply(snapshot: qwenBridgedDisabledSnap, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
+        precondition(tiles[2].status == .bridgeNeedsQwen && tiles[2].status?.label == "Enable Qwen", "English disabled-Qwen tile status must be Enable Qwen")
+        tiles[2].performClick(nil)
+        precondition(app.overlay != nil && findButton("Siri Settings", inside: app.overlay!.body) != nil, "English QwenBridge modal must expose inline Siri Settings button when Qwen is disabled")
+        click("Close")
+        app.presentQwenBridgeOutcome(.installed(detail: "ok"), isUpdate: false, qwenExtensionState: .disabled)
+        let enGoQwenBtn = findButton("Open Siri Settings", inside: app.overlay!.body)
+        let enRefBtn = findButton("Enabled, Recheck", inside: app.overlay!.body)
+        precondition(enGoQwenBtn != nil && enRefBtn != nil, "English disabled-Qwen outcome notice must localize both buttons")
+        for b in [enGoQwenBtn!, enRefBtn!] {
+            let font = b.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+            let tw = ceil((b.title as NSString).size(withAttributes: [.font: font]).width)
+            precondition(tw <= b.frame.width - 14, "en outcome button truncated: '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
+        }
+        click("Close")
+        let enPortConflict = BuiltInQwenBridgeRunner.parseOutput(
+            command: "install",
+            exitCode: 1,
+            rawOutput: "error:port443_conflict|kind:tailscale|name:Tailscale|pid:815|fallback"
+        )
+        if case .portConflict(let enDetail, let enCmd) = enPortConflict,
+           enDetail.contains("443"), enDetail.contains("Tailscale"), enCmd != nil {
+            app.presentQwenBridgeOutcome(enPortConflict, isUpdate: false)
+            precondition(app.overlay != nil && findButton("Copy Release Cmd", inside: app.overlay!.body) != nil, "English portConflict modal must localize copy release command button")
+            click("OK")
+        } else {
+            fatalError("expected English localized portConflict outcome")
+        }
+
+        click("EN")
+        rootView.layoutSubtreeIfNeeded()
+        precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac解锁助手")
+
+        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, trilingual (zh/ja/en) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge) + header recovery UI tests passed.")
         print("PASS: centered transforms, loading states, immediate result visibility, modal replacement and synchronous hit testing.")
     }
 }

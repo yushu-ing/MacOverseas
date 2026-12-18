@@ -385,7 +385,7 @@ final class LaunchTileButton: NSButton {
         let color: NSColor
         switch next {
         case .available, .bridgeRunning: (symbol, color) = ("checkmark", .systemGreen)
-        case .remaining, .confirm, .bridgeStopped: (symbol, color) = ("circle.fill", .systemOrange)
+        case .remaining, .confirm, .bridgeStopped, .bridgeNeedsUpgrade, .bridgeNeedsQwen: (symbol, color) = ("circle.fill", .systemOrange)
         case .checking: (symbol, color) = ("ellipsis", .secondaryLabelColor)
         case .unsupported, .bridgeOSOnly: (symbol, color) = ("minus.circle", .secondaryLabelColor)
         case .bridgeNotNeeded: (symbol, color) = ("checkmark", .secondaryLabelColor)
@@ -537,7 +537,7 @@ final class GlassModalOverlay: NSView {
         ])
         body.pinEdges(to: panel.contentContainer)
         if allowDismiss {
-            let close = LaunchActionButton(L("关闭", en: "Close", ja: "閉じる"), symbol: "xmark", iconOnly: true) { _ in dismiss() }
+            let close = LaunchActionButton(L("关闭", ja: "閉じる", en: "Close"), symbol: "xmark", iconOnly: true) { _ in dismiss() }
             close.keyEquivalent = "\u{1b}"
             body.place(close, width - 43, 10, 31, 28)
         }
@@ -845,7 +845,7 @@ final class FeedbackQRButton: NSButton {
         isBordered = false
         setButtonType(.momentaryPushIn)
         setAccessibilityLabel(accessibilityLabel)
-        toolTip = L("点击放大二维码", en: "Click to enlarge QR code", ja: "クリックして QR コードを拡大")
+        toolTip = L("点击放大二维码", ja: "クリックして QR コードを拡大", en: "Click to enlarge QR code")
         wantsLayer = true
         layer?.backgroundColor = NSColor.white.cgColor
         layer?.cornerRadius = 10
