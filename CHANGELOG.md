@@ -5,6 +5,7 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 ## [Unreleased] - 2026-12-18
 
 ### 更新内容
+- **新增 Loop 1 / Loop 3「本机提交 / 自己人 / 外部社区」来源归属自动识别与强制标注**：`Tools/loop/fetch_github_delta.py` 运行期动态检测 GitHub `author_association`（`OWNER`/`MEMBER`/`COLLABORATOR`）、当前 `gh` 登录账号、同仓库分支、最新提交 `hostname`/本地分支匹配及可选本机 `team-identities.json`（公开仓库零硬编码隐私），自动为增量 Issue/PR 注入 `origin_tag`（`[内部·本机提交]` / `[内部·自己人]` / `[外部社区]`）并防止内部账号误入黑名单；同步更新 `AGENTS.md`、`Tools/loop/README.md` 与 Loop 1 / Loop 3 定时任务规范。
 - **全面优化免关 SIP 千问桥接的系统稳定性与交互体验（Siri 真流式 SSE、API Key 本机自动回填与全链路测连、Helper 过期零 `sudo` 检测、OAuth 302 HTTPS 升级与弹窗减负，中/日双语）**：
   - **Siri / 视觉智能真流式 SSE 输出与 `URLSession` 连接池复用**：新增 `QwenProtocol.StructuredSSEStream`、`QwenBridgeLLMClient.callChatStreaming`（支持 OpenAI Responses / OpenAI Chat / Anthropic / Gemini 四协议实时流式 + `LiveTextFilter` 在线剥离 `<think>`/`<reasoning>` 与 JSON 包裹防泄漏 + `generate_image` 工具调用延迟判定 + 非流式/工具拒收自动回退）与代理感知 `pooledSession()` 连接池复用，大幅压低 Siri 首字等待时间并消除重复 TLS 握手开销。
   - **千问 OAuth 透传边界加固**：`QwenDirectPassthrough.rewriteRedirectLocationToHTTPS` 定向把阿里网关 302 响应头中的 `Location: http://oauth2-open.qianwen.com/...` 升级为 `https://`（彻底避免 Safari / 非 HTTPS-First 浏览器误跳 80 端口拒连）；并在无 TUN 的 Fake-IP（`198.18.0.0/15`）直连失败时自动回退公共 DNS 重试。
@@ -46,6 +47,7 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 - **中/日文项目主页顶部新增 macOS 27.3 测试与即将发版提示**：在 `README.md` 与 `README.ja.md` 顶部醒目位置添加 GitHub `[!NOTE]` 公告横幅，说明作者正在测试 macOS 27.3 相关功能并即将发布新版本。
 
 ### 修改内容
+- `Tools/loop/fetch_github_delta.py`、`AGENTS.md`、`Tools/loop/README.md`、`CHANGELOG.md`：新增 `load_team_identities`、`collect_local_identity`、`classify_origin`（按需懒加载，无增量时不增加 API 请求），在 `changed_issues` 与 `changed_prs` 输出 `origin_tag`、`is_internal_author`、`is_same_repo_branch`、`is_local_machine_commit` 与 `origin_reasons`，并更新审查规范与文档。
 - `Helper/QwenBridgeProtocol.swift`、`Helper/QwenBridgeLLM.swift`、`Helper/QwenBridgeServer.swift`（`HIGH-RISK`）：新增 `StructuredSSEStream`、代理感知 `pooledSession()`、`LiveTextFilter`、`callChatStreaming`（四协议 SSE 流式 + 回退）、`QwenBridgeOrchestrator.handleStreaming`、`QwenBridgeTLSServer` 串行有序流式发送、`QwenDirectPassthrough.rewriteRedirectLocationToHTTPS` 与 Fake-IP 失败回退公共 DNS。
 - `Sources/CompanionCore.swift`、`Sources/BuiltInEngines.swift`、`Sources/LaunchpadLogic.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`：新增 `LocalSystemInspector.isInstalledQwenBridgeHelperOutdated`、`qwenBridgeHelperOutdated`、`LaunchTileStatus.bridgeNeedsUpgrade`、`QwenBridgeClientKeyStore`（`0600` 本地回填与卸载清理）、`BuiltInQwenBridgeRunner.testLocalBridgeEndToEnd`、`ClosureCheckBox` 双向联动画图开关与弹窗防连点/2 次认证提示/瓷砖悬停模型名。
 - `Tests/QwenBridgeTests.swift`、`Tests/main.swift`、`Tests/LaunchpadTests.swift`：新增第 7 项 QwenBridge 流式 SSE + `LiveTextFilter` + 工具调用延迟 + OAuth 302 HTTPS 升级单测、Helper 过期 SHA-256 单测，以及 `QwenBridgeClientKeyStore` / 自动回填 / `需更新组件` / 绘图开关联动中/日双语 UI 回归测试。
@@ -67,6 +69,7 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 - `README.md`、`README.ja.md`：顶部新增双语 `> [!NOTE]` 测试与发版预告横幅（待新版本发布后可直接移除）。
 
 ### 原因与踩坑
+- 维护者本机直接推送的 `feat/...` 分支 PR（非 `loop/` 前缀）被 Loop 1 拉进巡检并发送审查邮件，但在标题与摘要中未一眼标明「本机/自己人提交」，容易与外部社区 PR 混淆；同时公开仓库脚本不能硬编码本机主机名或邮箱，且需区分「共享 GitHub noreply 邮箱（自己人）」与「本机 `.local` 主机名/本地分支（本机提交）」，避免误判。
 - 实机与代码联合审计发现 6 处真实痛点：（1）`API Key` 仅存 root `0600` 导致每次回弹窗点拉取模型或测连都要重新找 Key 粘贴，极度打断心流；（2）覆盖升级 App 后若未重点保存，后台会静默继续运行旧版 Helper 二进制；（3）非流式转发在慢模型/推理模型下让 Siri 长时间卡在「正在处理...」，且每轮新建销毁 `URLSession` 增加额外 TLS 握手耗时；（4）阿里 OAuth 302 跳转返回明文 `http://oauth2-open.qianwen.com/...`，Safari 等非 HTTPS-First 浏览器会撞上未监听的 80 端口；（5）弹窗内「自定义兼容」画图模式无独立地址/Key 输入且与「AI 画图与改图」复选框语义重叠；（6）`LiveTextFilter` 初版在 `</think>` 闭合后调用 `trimmingCharacters` 误裁尾部空格，被单测直接拦截并改为仅裁剪前导空白 `drop(while: \.isWhitespace)`。
 - 真机 macOS 27.3（`26C62`）实测暴露两处叠加根因：（1）旧版 `SecPKCS12Import` 未设 `kSecImportToMemoryOnly`，首次安装时把 `leaf.p12` 私钥写进 `/Library/Keychains/System.keychain` 且 ACL 绑定到首版 ad-hoc 二进制 CDHash；当覆盖升级后 `update-config` 替换了新版 `MacQwenBridgeHelper` 并复用同一 `leaf.p12` 时，`SecPKCS12Import` 撞上 `CSSMERR_DL_INVALID_UNIQUE_INDEX_DATA` 跳过导入并复用旧 ACL 私钥，导致守护进程每次 TLS 握手都在 BoringSSL 触发 `SecKeyCreateSignature failed: -25308 (CSSMERR_CSP_NO_USER_INTERACTION)` 直接断开连接，表现为浏览器登录 `oauth2-open.qianwen.com` 报 `ERR_CONNECTION_CLOSED`。（2）桥接启用后系统设置「使用千问」默认仍关闭（`isEnabled=0`、`com.apple.external.snowflake` `enablementCount=0`），用户直接呼出 Siri 会卡死在「正在处理...」且软件原界面缺乏显性引导，导致连开发者都容易漏掉开启与登录千问的步骤。
 - 实机预览发现：`700×396` 窗口若只摆 6 格 `3×2` 瓷砖会显得空旷，而多色块、重色底或三标裁切图标在 `70×70` 瓷砖尺寸下均显杂乱，且标题带「桥接」或 `27.3+` 偏技术/拥挤；最终在第 3 格采用大白话清爽标题「Siri 使用任何模型」（旧系统下方状态行自带 `27.3 专有` 标注）配全纯白底 45° 对半斜切官方 DeepSeek 蓝鲸与 Claude 大标，与相邻「ChatGPT 扩展」互补不重复，兼顾极简质感与 0.1 秒直观识别。
@@ -79,6 +82,7 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 - 放在 `<div align="center">` 首屏主视觉之前采用 GitHub 原生 `[!NOTE]` 提示框，确保桌面端与移动端均首屏直见、兼容深浅色模式，且不破坏居中头图排版结构。
 
 ### 验证方式
+- 运行 `python3 -m py_compile Tools/loop/fetch_github_delta.py`、6 组单元测试（本机提交 / 自己人异机共享邮箱 / 本地分支匹配 / 外部 Fork / 本地 `team-identities.json` 覆盖），在隔离临时状态目录实测 `fetch_github_delta.py check` 准确将 PR #15 判为 `[内部·本机提交]`、外部社区 Issue #2/#10/#13/#14 判为 `[外部社区]`，并完成 `bash build.sh` 全量构建与单测验收。
 - 在真机 macOS 27.3（`26C62`）运行 `bash build.sh /tmp/MacOverseas-verify.app` 并验签安装至 `dist/Mac外区伴侣.app` 与 `/Applications/Mac外区伴侣.app`（全程零 `sudo`）：
   - `rules.json` 同步通过，22/22 `CompanionCore` 与 Swift↔JS 一致性单测通过（含 Helper 过期 SHA-256 零 `sudo` 判定与 `HelperOutdated=true` 诊断报告字段）；
   - 7/7 `QwenBridge` 零 `sudo` 单测全部通过（新增真流式 SSE 3 片段回环 TLS 1.2+ 实测、`LiveTextFilter` 分片 `<think>` 剥离与尾部空格保留、`generate_image` 工具调用延迟无头污染、4 协议流式请求构造与 OAuth 302 `http://`→`https://` 仅改头不改体校验）；
