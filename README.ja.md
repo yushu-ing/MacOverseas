@@ -150,10 +150,12 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 ## よくある質問（FAQ）
 
 <details>
-<summary>クリックして展開：よくあるトラブルと疑問（「詳細…」が表示されない / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
+<summary>クリックして展開：よくあるトラブルと疑問（「詳細…」が表示されない / 旧ロック uchg 解除失敗 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
 
 - **「プライバシーとセキュリティ」に「一部のシステムソフトウェアを使用するには注意が必要です → 詳細…」や「許可」が表示されない場合は？**  
   macOS 15 以降では従来の単一「許可」ボタンではなく **「一部のシステムソフトウェアを使用するには注意が必要です → 詳細…」** と表示されます。見当たらない場合は次を確認してください：① 先にアプリ内で **「地域コード解除をインストール」** を実行していること（`kmutil load` 実行前は表示されません）；② すでに「システム設定」を開いていた場合は **`⌘Q` で完全終了して開き直す**こと；③ リカバリモードの順序が逆でないこと（先に「起動セキュリティユーティリティ」でサードパーティ製カーネル拡張を許可し、**その後**にターミナルで `csrutil enable --without kext` を実行して再起動）；④ すでに一度許可済みなら行は消えるため、そのまま Mac を再起動してください（初回 AuxKC 構築時は自動で 2 回再起動する場合があります）。
+- **「ロック解除して資格を更新」で `uchg` 解除に失敗する、またはターミナルで `Operation not permitted` が出る場合は？**  
+  旧手順の `eligibility.plist` 書き換えスクリプトを使った Mac では、`/private/var/db/eligibilityd/*` や `/private/var/db/os_eligibility/eligibility.plist` に `uchg` ロックが残ることがあります。推奨設定の `csrutil enable --without kext` では macOS の **SIP ファイルシステム保護（Filesystem Protections）が有効のまま** のため、通常起動中の `chflags nouchg` は管理者権限でもシステムポリシーにより拒否されます（`Operation not permitted`）。① まず **システム設定 → プライバシーとセキュリティ → フルディスクアクセス** で「ターミナル」を許可してコピーした `sudo chflags nouchg ...` を試してください；② それでも拒否される場合は、**リカバリモード → ユーティリティ → ターミナル** で一時的に `csrutil disable` して再起動後に通常ターミナルで `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist` を実行（またはリカバリモードでデータボリュームをマウントして解除）し、完了後に再度リカバリモードで `csrutil enable --without kext` へ戻してからアプリで再診断してください。
 - **外付け SSD から起動した Mac で Apple Intelligence を有効化できますか？**  
   Apple の公式仕様により、外付け起動ディスクでは Apple Intelligence および Siri ChatGPT 拡張がブロックされます（`EXTERNAL_BOOT_DRIVE`・純正海外版 Mac でも同様で kext とは無関係）。Mac の**内蔵ディスク**から起動してお試しください。なお Apple News・海外版マップ・Spotlight などの SIP 不要な 6 機能は外付け起動ディスクでも利用可能です。
 - **シリアル番号の変更や保証への影響、Mac 上の iOS アプリとの競合はありますか？**  

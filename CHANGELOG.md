@@ -5,17 +5,25 @@ All notable changes to **Mac外区伴侣（MacOverseas）** are documented in th
 ## [Unreleased] - 2026-12-18
 
 ### 更新内容
+- **修复「一键解锁旧锁并刷新资格」遇到 `chflags nouchg` 被 macOS 系统策略拦截时直接吐出原始 AppleScript 报错的问题（响应 Issue #10）**：
+  - `Vendor/enableMacosAI/install.sh` 的 `unlock_elig_files()` 不再丢弃 `chflags nouchg` / `noschg` 的 `stderr` 错误输出，检测到 `Operation not permitted` 时透出原始原因与 SIP 文件系统保护 / 终端完全磁盘访问权限排查提示。
+  - `RegionSpoofParser.classify` 新增识别 `解除 uchg 锁失败`，将其归类为 `.needsEligibilityUnlock`（而非原始 `execution error` 红框），跳过尝试日志行以避免部分解锁失败时误报已成功文件，并在解锁已失败时给出准确、单段紧凑的中/日双语引导与一键复制 6 文件终端解锁命令；同时优化 3～6 处锁定文件时的弹窗文本紧凑度以防止 140px 截断。
+  - 在 `README.md` 与 `README.ja.md` 折叠 FAQ 补齐 `uchg` 解除失败 / `Operation not permitted` 的完整排查与恢复模式解锁步骤（不增加软件 UI 负担）。
 - **中/日文项目主页顶部新增 macOS 27.3 测试与即将发版提示**：在 `README.md` 与 `README.ja.md` 顶部醒目位置添加 GitHub `[!NOTE]` 公告横幅，说明作者正在测试 macOS 27.3 相关功能并即将发布新版本。
 
 ### 修改内容
-- `README.md`、`README.ja.md`：顶部新增双语 `> [!NOTE]` 测试与发版预告横幅（待新版本发布后可直接移除）。
-- `CHANGELOG.md`：补充本次主页公告变更留档。
+- `Vendor/enableMacosAI/install.sh`、`Vendor/enableMacosAI/NOTICE.txt`：保留 `chflags` 失败 `stderr` 并在命中 `Operation not permitted` 时输出系统策略提示（白名单路径与符号链接校验不变）。
+- `Sources/BuiltInEngines.swift`、`Sources/main.swift`：`RegionSpoofParser` 识别 `解除 uchg 锁失败`、区分初次撞锁与解锁失败文案、过滤尝试行并防 6 路径弹窗截断。
+- `Tests/LaunchpadTests.swift`：新增基于 Issue #10 原始日志的零 `sudo` 双语回归单测、部分解锁失败单测与 `<=120px` 防截断断言。
+- `README.md`、`README.ja.md`：顶部新增双语 `> [!NOTE]` 测试与发版预告横幅，并在折叠 FAQ 补充 `uchg` 锁 `Operation not permitted` 排障条目。
+- `CHANGELOG.md`：补充本次变更留档。
 
 ### 原因与踩坑
+- 在 `csrutil enable --without kext`（SIP `Filesystem Protections: enabled`）下的 macOS 15+ / 26+ / 27 系统中，`/private/var/db/eligibilityd/*` 与 `/private/var/db/os_eligibility/eligibility.plist` 受系统存储策略保护，桌面态 `chflags nouchg` 即使提权也常被内核拒绝（`Operation not permitted` / `deny file-write-flags`）。此前 `install.sh` 用 `2>/dev/null` 吞掉了错误且 `RegionSpoofParser` 漏掉了 `解除 uchg 锁失败` 分支，导致用户只看到原始 `283:355: execution error` 日志而拿不到可复制的解锁命令与恢复模式指引。
 - 放在 `<div align="center">` 首屏主视觉之前采用 GitHub 原生 `[!NOTE]` 提示框，确保桌面端与移动端均首屏直见、兼容深浅色模式，且不破坏居中头图排版结构。
 
 ### 验证方式
-- 核对 `README.md`、`README.ja.md` 与 `CHANGELOG.md` 的 `git diff` 格式及双语一致性，推送至 `origin/main` 后确认 GitHub 主页正常显示。
+- `bash -n Vendor/enableMacosAI/install.sh` 语法检查通过；`bash build.sh /tmp/MacOverseas-issue-10.app` 全量同步规则、20 项核心与 Swift↔JS 一致性单测、Launchpad UI 与 Issue #10 零 `sudo` 回归单测、SHA-256 固化校验、Universal 2 编译与严格 Ad-hoc 验签全部通过。
 
 ## [v1.2.3] - 2026-12-18
 
