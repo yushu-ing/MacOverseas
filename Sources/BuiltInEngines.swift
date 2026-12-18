@@ -364,6 +364,13 @@ enum RegionSpoofParser {
             return .failed(message: BuiltInLocationRunner.cleanOSAScriptError(log), log: log)
         }
 
+        if log.contains("OS_ELIGIBILITY_INPUT_EXTERNAL_BOOT_DRIVE") {
+            return .failed(
+                message: "区码伪装已生效，但检测到当前 macOS 从外置硬盘启动（EXTERNAL_BOOT_DRIVE）。Apple 官方禁止外接启动盘开启 Apple 智能（与 kext 无关），请从 Mac 内置硬盘启动系统后再解锁。",
+                log: log
+            )
+        }
+
         if log.contains("本地启动策略未允许第三方 kext")
             || log.contains("当前 SIP 配置仍强制 kext 签名")
             || log.contains("第三方 kext 未允许")

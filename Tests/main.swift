@@ -695,4 +695,44 @@ test("Sanitized diagnostic report & AI prompt include eligibilityd, account regi
     expect(doItAll.contains("已完成（请直接跳过") && doItAll.contains("剩下还没完成的步骤") && doItAll.contains("macgps://select?preset=apple-park&intent=prefill"), "do-it-all AI workflow prompt includes completed skips, remaining steps, and safe MacGPS prefill")
 }
 
+test("EXTERNAL_BOOT_DRIVE eligibility block is humanized and clearly flagged in Apple Intelligence step 1") {
+    let extElig = EligibilitySnapshot(
+        greymatter: EligibilityDomainInfo(
+            domain: "OS_ELIGIBILITY_DOMAIN_GREYMATTER",
+            answer: 2,
+            status: [
+                "OS_ELIGIBILITY_INPUT_DEVICE_REGION_CODE": 3,
+                "OS_ELIGIBILITY_INPUT_EXTERNAL_BOOT_DRIVE": 2,
+                "OS_ELIGIBILITY_INPUT_DEVICE_LANGUAGE": 3,
+                "OS_ELIGIBILITY_INPUT_SIRI_LANGUAGE": 3,
+            ],
+            eligibleSiriLanguage: "yue-Hant-US",
+            linwoodAvailability: nil
+        ),
+        americium: EligibilityDomainInfo(
+            domain: "OS_ELIGIBILITY_DOMAIN_AMERICIUM",
+            answer: 2,
+            status: [
+                "OS_ELIGIBILITY_INPUT_EXTERNAL_BOOT_DRIVE": 2,
+                "OS_ELIGIBILITY_INPUT_HAS_LINWOOD": 2,
+            ],
+            eligibleSiriLanguage: nil,
+            linwoodAvailability: 0
+        ),
+        foundationModels: nil, siriWithAppIntents: nil, personalQA: nil,
+        countryLocationCodes: ["HK"], countryLocationSetter: "countryd(9246)",
+        iCloudCountryCode: "HK", appStoreCountryCode: "HK", billingCountryCode: "HK",
+        deviceLocaleInput: "US", linwoodAvailabilityInput: 0
+    )
+    expect(extElig.isExternalBootDriveBlocked, "isExternalBootDriveBlocked detects EXTERNAL_BOOT_DRIVE == 2")
+    let summary = CompanionParsers.classifyEligibilitySummary(extElig)
+    expect(summary.contains("外置硬盘启动"), "humanizeEligibilityInput translates EXTERNAL_BOOT_DRIVE to Chinese: \(summary)")
+
+    let snap = makeSnapshot(region: .spoofedByKext(code: "LL/A"), hasSpoofKext: true, eligibility: extElig)
+    let eval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+    expect(eval.steps[0].completed == false, "EXTERNAL_BOOT_DRIVE must mark step 1 incomplete")
+    expect(eval.steps[0].blockerReason?.contains("外置硬盘启动") == true, "step 1 blocker must explain external boot drive instead of generic refresh")
+    expect(eval.checks.contains(where: { $0.title == "启动磁盘位置" && $0.status == .fail }), "evaluation checks include failing boot drive item")
+}
+
 print("\(passed) CompanionCore & Swift<->JS parity tests passed.")
