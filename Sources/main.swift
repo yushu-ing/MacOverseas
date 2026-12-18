@@ -755,7 +755,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .builtInLocation: btnSymbol = "location.fill"
         case .builtInSwitchRegionToUS: btnSymbol = "globe"
         case .builtInResetMapsCache: btnSymbol = "trash.circle"
-        case .builtInRegionSpoofInstall, .builtInRegionSpoofRefresh: btnSymbol = "bolt.shield.fill"
+        case .builtInRegionSpoofInstall, .builtInRegionSpoofRefresh, .builtInRegionSpoofUnlockAndRefresh: btnSymbol = "bolt.shield.fill"
         case .builtInRecoveryGuide: btnSymbol = "list.number"
         case .copyBootArgsCleanup: btnSymbol = "terminal"
         case .settings: btnSymbol = "gearshape"
@@ -875,6 +875,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             title = "一键刷新 Apple 智能资格"
             desc = "将在不改动 SIP 的前提下，重新计算本机 Apple 智能资格缓存。"
             btnTitle = "确认刷新"
+        case .unlockAndRefresh:
+            title = "一键解锁旧锁并刷新资格"
+            let locked = state?.snapshot.eligibilityLockedFiles.map(\.shortDisplay).joined(separator: "\n") ?? "/private/var/db/eligibilityd/eligibility.plist (uchg)"
+            desc = "将仅对下列旧方案遗留锁定的官方 eligibility 资格文件执行 chflags nouchg 解锁，然后重新刷新 Apple 智能资格缓存：\n\n\(locked)"
+            btnTitle = "确认解锁并刷新"
         case .uninstall:
             title = "一键卸载国行区码解锁"
             desc = "将移除 RegionSpoof.kext 与开机自启守护进程；重启 Mac 后恢复原厂状态（如需重开完整 SIP 可在恢复模式执行 csrutil enable）。"
@@ -953,6 +958,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         secondaryTitle: "查看日志",
                         secondaryAction: { [weak self] in self?.showDocument(title: "执行日志", text: log) }
                     )
+                case .needsEligibilityUnlock(let summary, let lockedFiles, let hasSystemImmutable, let log):
+                    let unlockCmd = EligibilityUnlockCommandBuilder.shellCommand(
+                        for: lockedFiles,
+                        includeSystemFlag: hasSystemImmutable
+                    )
+                    if !hasSystemImmutable && command != .unlockAndRefresh {
+                        self.showNotice(
+                            title: "检测到旧方案资格文件锁（uchg）",
+                            details: summary,
+                            glyph: "lock.open.fill",
+                            tint: .systemOrange,
+                            primaryTitle: "一键解锁并刷新资格",
+                            primaryAction: { [weak self] in
+                                self?.executeRegionSpoof(.unlockAndRefresh, for: scenario)
+                            },
+                            secondaryTitle: "复制解锁命令",
+                            secondaryAction: { [weak self] in
+                                _ = self?.copyToPasteboard(unlockCmd)
+                                self?.showNotice(
+                                    title: "已复制解锁命令",
+                                    details: "已在剪贴板放入：\n\(unlockCmd)\n\n可在终端执行后回到软件再点刷新。",
+                                    glyph: "terminal.fill",
+                                    tint: .controlAccentColor,
+                                    primaryTitle: "知道了",
+                                    secondaryTitle: "查看日志",
+                                    secondaryAction: { [weak self] in self?.showDocument(title: "错误日志", text: log) }
+                                )
+                            }
+                        )
+                    } else {
+                        self.showNotice(
+                            title: hasSystemImmutable ? "资格文件带有系统锁（schg）" : "资格文件仍处于锁定状态",
+                            details: summary,
+                            glyph: "lock.shield.fill",
+                            tint: .systemRed,
+                            primaryTitle: "复制解锁命令",
+                            primaryAction: { [weak self] in
+                                _ = self?.copyToPasteboard(unlockCmd)
+                                self?.showNotice(
+                                    title: "已复制解锁命令",
+                                    details: "已在剪贴板放入：\n\(unlockCmd)\n\n解除锁定后回到软件重新检测即可。",
+                                    glyph: "terminal.fill",
+                                    tint: .controlAccentColor,
+                                    primaryTitle: "知道了"
+                                )
+                            },
+                            secondaryTitle: "查看日志",
+                            secondaryAction: { [weak self] in self?.showDocument(title: "错误日志", text: log) }
+                        )
+                    }
                 case .failed(let message, let log):
                     self.showNotice(
                         title: "未能完成",
@@ -2241,6 +2296,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             confirmAndRunRegionSpoof(.install, for: scenario)
         case .builtInRegionSpoofRefresh:
             confirmAndRunRegionSpoof(.refresh, for: scenario)
+        case .builtInRegionSpoofUnlockAndRefresh:
+            confirmAndRunRegionSpoof(.unlockAndRefresh, for: scenario)
         case .builtInRecoveryGuide:
             showRecoveryModeGuideModal(for: scenario)
         case .copyBootArgsCleanup:

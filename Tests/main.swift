@@ -100,6 +100,7 @@ func makeSnapshot(
         deviceLocaleInput: "US",
         linwoodAvailabilityInput: 1
     ),
+    eligibilityLockedFiles: [EligibilityLockedFile] = [],
     probes: NetworkProbeSnapshot = makeProbes()
 ) -> SystemEnvironmentSnapshot {
     SystemEnvironmentSnapshot(
@@ -126,6 +127,7 @@ func makeSnapshot(
         geoServicesCountryCode: countrydCombined.first,
         tileGroupStatus: tileStatus,
         eligibility: eligibility,
+        eligibilityLockedFiles: eligibilityLockedFiles,
         probes: probes
     )
 }
@@ -693,6 +695,57 @@ test("Sanitized diagnostic report & AI prompt include eligibilityd, account regi
 
     let doItAll = CompanionPromptGenerator.aiDoItAllPrompt(snapshot: snap, focusScenario: .appleIntelligence, manualDoneIDs: [], appVersion: "1.1.0")
     expect(doItAll.contains("已完成（请直接跳过") && doItAll.contains("剩下还没完成的步骤") && doItAll.contains("macgps://select?preset=apple-park&intent=prefill"), "do-it-all AI workflow prompt includes completed skips, remaining steps, and safe MacGPS prefill")
+}
+
+test("Eligibility uchg lock detection, command allowlisting, and step-1 blocker work cleanly (zero sudo)") {
+    let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("macoverseas-uchg-test-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+    let lockedFile = tmpDir.appendingPathComponent("eligibility.plist")
+    let normalFile = tmpDir.appendingPathComponent("normal.plist")
+    let symlinkFile = tmpDir.appendingPathComponent("symlink.plist")
+    try! Data("test".utf8).write(to: lockedFile)
+    try! Data("test".utf8).write(to: normalFile)
+    try! FileManager.default.createSymbolicLink(at: symlinkFile, withDestinationURL: lockedFile)
+
+    let lockProc = Process()
+    lockProc.executableURL = URL(fileURLWithPath: "/usr/bin/chflags")
+    lockProc.arguments = ["uchg", lockedFile.path]
+    try! lockProc.run()
+    lockProc.waitUntilExit()
+    defer {
+        let unlockProc = Process()
+        unlockProc.executableURL = URL(fileURLWithPath: "/usr/bin/chflags")
+        unlockProc.arguments = ["nouchg", lockedFile.path]
+        try? unlockProc.run()
+        unlockProc.waitUntilExit()
+        try? FileManager.default.removeItem(at: tmpDir)
+    }
+
+    let found = LocalSystemInspector.inspectEligibilityLockedFiles(paths: [lockedFile.path, normalFile.path, symlinkFile.path])
+    expect(found.count == 1 && found[0].path == lockedFile.path && found[0].flags == "uchg" && !found[0].isSystemImmutable, "lstat detects uchg regular file while ignoring normal files and symlinks")
+
+    let cmd = EligibilityUnlockCommandBuilder.shellCommand(for: [
+        "/private/var/db/eligibilityd/eligibility.plist",
+        "/tmp/untrusted-injected; rm -rf /",
+        "/private/var/db/os_eligibility/eligibility.plist",
+    ])
+    expect(
+        cmd == "sudo chflags nouchg '/private/var/db/eligibilityd/eligibility.plist' '/private/var/db/os_eligibility/eligibility.plist'",
+        "unlock command strictly allowlists official eligibility paths only"
+    )
+
+    let snap = makeSnapshot(
+        region: .spoofedByKext(code: "LL/A"),
+        hasSpoofKext: true,
+        eligibilityLockedFiles: [
+            EligibilityLockedFile(path: "/private/var/db/eligibilityd/eligibility.plist", flags: "uchg"),
+            EligibilityLockedFile(path: "/private/var/db/os_eligibility/eligibility.plist", flags: "uchg"),
+        ]
+    )
+    let eval = ScenarioEvaluator.evaluate(.appleIntelligence, snapshot: snap, probesLoading: false)
+    expect(eval.steps[0].completed == false && (eval.steps[0].blockerReason?.contains("uchg") == true), "uchg-locked eligibility blocks step 1 with clear guidance")
+    let report = CompanionPromptGenerator.diagnosticReport(snapshot: snap, appVersion: "1.1.0")
+    expect(report.contains("EligibilityLocks: /private/var/db/eligibilityd/eligibility.plist (uchg)"), "diagnostic report surfaces EligibilityLocks")
 }
 
 print("\(passed) CompanionCore & Swift<->JS parity tests passed.")

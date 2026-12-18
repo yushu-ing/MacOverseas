@@ -42,6 +42,7 @@ struct LaunchNextAction: Equatable {
         case builtInResetMapsCache
         case builtInRegionSpoofInstall
         case builtInRegionSpoofRefresh
+        case builtInRegionSpoofUnlockAndRefresh
         case builtInRecoveryGuide
         case copyBootArgsCleanup
         case settings(url: String)
@@ -145,6 +146,18 @@ struct LaunchpadState {
                     summary: "外版机型无需安装 kext！但启动参数含 amfi_get_out_of_my_way 会拦住云端 Siri，复制清理命令在终端移除并重启即可。",
                     buttonLabel: "复制清理 boot-args 命令",
                     destination: .copyBootArgsCleanup,
+                    canRefreshPCC: false,
+                    canCopyProxyAI: false
+                )
+            }
+            if !snapshot.eligibilityLockedFiles.isEmpty {
+                let hasSchg = snapshot.eligibilityLockedFiles.contains(where: \.isSystemImmutable)
+                return LaunchNextAction(
+                    summary: hasSchg
+                        ? "检测到旧方案给 eligibility 资格文件加了 schg 系统锁，会导致资格刷新失败；可先尝试解锁或复制终端命令排查。"
+                        : "检测到旧方案给 eligibility.plist 加过 uchg 只读锁，会阻止系统刷新 Apple 智能资格；可一键解除旧锁并重新刷新。",
+                    buttonLabel: "一键解锁旧锁并刷新资格",
+                    destination: .builtInRegionSpoofUnlockAndRefresh,
                     canRefreshPCC: false,
                     canCopyProxyAI: false
                 )
@@ -399,7 +412,7 @@ struct LaunchpadState {
                     line += "\n    提示：Mac外区伴侣已内置定位引擎，点「\(act.buttonLabel)」即可完成（\(preset.displayName)\(sw ? " + 切 US 地区保中文" : "")）"
                 case .builtInSwitchRegionToUS:
                     line += "\n    提示：海外定位已就绪，在 Mac外区伴侣点「\(act.buttonLabel)」即可免密码切换 AppleLocale 为 US（保留中文界面）"
-                case .builtInRegionSpoofInstall, .builtInRecoveryGuide, .builtInRegionSpoofRefresh:
+                case .builtInRegionSpoofInstall, .builtInRecoveryGuide, .builtInRegionSpoofRefresh, .builtInRegionSpoofUnlockAndRefresh:
                     line += "\n    提示：Mac外区伴侣已内置 enableMacosAI（Apache-2.0），恢复模式放行后可直接在软件内一键安装"
                 case .copyBootArgsCleanup:
                     line += "\n    提示：外版机型无需安装 kext，只需检查 `nvram boot-args` 移除 `amfi_get_out_of_my_way` 后重启"
