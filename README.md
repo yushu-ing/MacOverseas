@@ -186,20 +186,22 @@
 - **日常打开与全部体检**：纯只读，**无需管理员密码**。
 - **仅当你主动点击执行并确认以下操作时**，系统密码框会明确提示「Mac解锁助手需要管理员权限」：
   - **一键切海外定位 / 一键恢复**：修改 `/var/db/locationd` 定位配置与 `/private/var/db/com.apple.countryd/countryCodeCache.plist`（首次修改前自动备份至 `/var/db/mac-location-preferences-probe/`，请勿手动删除）。
+  - **Siri 使用任何模型（仅 macOS 27.3+ 国区千问轨主动启用时）**：安装或移除经 SHA-256 校验的本地桥接守护进程 `/Library/Application Support/MacOverseas/QwenBridge/`、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、系统钥匙串中带 X.509 `nameConstraints` 的本机限定 CA（**仅限千问 3 域名**，签发后立即粉碎 `ca.key`）以及 `/etc/hosts` 内独立的 `# MacOverseas-QwenBridge-BEGIN/END` 3 条映射；同时在当前用户目录保存 `0600` 本地回填缓存 `~/Library/Application Support/MacOverseas/qwenbridge-client.json`（卸载时一并彻底清理，**全程无需关闭 SIP**）。
   - **国行区码解锁安装 / 刷新 / 卸载**：写入或移除 `/Library/Extensions/RegionSpoof.kext`、`/Library/Application Support/MacOverseas/region-kext-load.sh` 与 `/Library/LaunchDaemons/com.local.regionkext.plist`。
-  - **旧版 Apple CDN 临时 hosts 还原**：仅清理 `/etc/hosts` 中历史遗留的加速标记行（v1.1.0 不再主动写入 `/etc/hosts`）。
+  - **旧版 Apple CDN 临时 hosts 还原**：仅清理 `/etc/hosts` 中历史遗留的 CDN 加速标记行（v1.1.0 起不再为 Apple CDN 加速写入 `/etc/hosts`）。
 
 ### 2. 风险与副作用声明
 
-- 国行 `CH/A` 解锁 Apple 智能需在恢复模式勾选「降低安全性 → 允许第三方内核扩展」并执行 `csrutil enable --without kext`，启用后 **Mac 将无法运行 iPhone / iPad 版 iOS App**；如需恢复原厂最高安全性，请在「安全回退」（`⌘8`）一键卸载扩展后，回到恢复模式「启动安全性实用工具」切回「完整安全性」并执行 `csrutil enable`。
-- 仅解锁 Apple News、国际版地图、聚焦与天气、TV+ / 媒体等场景 **全程无需关闭 SIP，零上述副作用**。
+- 国行 `CH/A` 解锁 Apple 智能需在恢复模式勾选「降低安全性 → 允许第三方内核扩展」并执行 `csrutil enable --without kext`，启用后 **Mac 将无法运行 iPhone / iPad 版 iOS App**；如需恢复原厂最高安全性，请在「安全回退」（`⌘0`）一键卸载扩展后，回到恢复模式「启动安全性实用工具」切回「完整安全性」并执行 `csrutil enable`。
+- 仅解锁 Apple News、国际版地图、聚焦与天气、私密代理、TV+ / 媒体及 Siri 使用任何模型等场景 **全程无需关闭 SIP，零上述副作用**。
 - 跨区使用在线服务可能受 Apple 服务条款、地区政策或服务端风控调整影响；修改系统底层配置或升级 macOS / Beta 前建议先做好 **时间机器（Time Machine）备份**。本软件仅供个人学习与跨地区开发测试参考。
 
 ### 3. 网络请求与隐私说明
 
 - 应用不含任何统计埋点或广告 SDK，不收集、不上传个人身份信息。
 - 体检期间会向以下外部端点发起必要只读请求：`api.github.com` / `github.com`（连通性与 Star 数检查）、Apple 公开探针域名（`ls.apple.com`、`guzzoni.apple.com`、`gs-loc.apple.com`、`apple-relay.*`、`mask-api.icloud.com`、`updates.cdn-apple.com`）、`chatgpt.com/cdn-cgi/trace`，以及 `my.ippure.com`（不可达时自动降级 `ipinfo.io`）用于评估出口纯净度。
-- 完整公网 IP 仅在内存中完成分流比对后即刻脱敏为 `a.b.*.*` 并丢弃，界面展示、脱敏报告与 AI 提示词均不包含完整真实 IP、经纬度坐标、密码或订阅链接（出口为 `CN` 时进一步隐藏 ASN 与城市信息）。
+- 仅当你主动配置并启用 **「Siri 使用任何模型（千问桥接）」** 时，本地守护进程与配置弹窗才会向你自行填写的模型 API 端点（如 OpenAI / Anthropic / Gemini / xAI / DeepSeek 或自定义地址）发起模型拉取、连通测试与对话转发请求，并通过系统 DNS 或公共 DNS（`223.5.5.5` / `119.29.29.29` / `1.1.1.1`）绕过 `/etc/hosts` 透传千问 OAuth 登录与未接管请求；API Key 仅以 `0600` 权限保存在本机，绝不写入脱敏报告或日志。
+- 完整公网 IP 仅在内存中完成分流比对后即刻脱敏为 `a.b.*.*` 并丢弃，界面展示、脱敏报告与 AI 提示词均不包含完整真实 IP、经纬度坐标、密码、API Key 或订阅链接（出口为 `CN` 或非代理本地家宽直连时进一步隐藏 ASN、运营商与城市信息）。
 - 使用「交给 AI 全搞定」时，脱敏指令会写入本机仅当前用户可读文件 `~/Library/Caches/MacOverseas/ai-handoff-latest.md`（权限 `0600`）；若主动点击网页版 AI（如 ChatGPT / Claude / Grok / Perplexity），脱敏指令会经由 URL 参数传给对应网页。
 
 </details>
@@ -243,5 +245,6 @@ shasum -a 256 MacOverseas-1.2.3-macOS-Universal.dmg
 
 - 定位、国家码与安全还原引擎：**[chuupiAye/macgps](https://github.com/chuupiAye/macgps)**（MIT License）
 - 内置国行 macOS Apple 智能区码解锁组件（`RegionSpoof.kext`、`install.sh`）：**[SkyBlue997/enableMacosAI](https://github.com/SkyBlue997/enableMacosAI)**（Apache License 2.0，完整许可证与修改声明位于 `Vendor/enableMacosAI/LICENSE`、`Vendor/enableMacosAI/NOTICE.txt` 及 App Bundle 内）
+- 千问桥接（`QwenBridge`）SSE 协议字段兼容参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License，原生 Swift 独立实现，完整声明见 `Helper/NOTICE-QwenBridge.txt`）
 
 本仓库原创代码采用 [MIT License](LICENSE)；内置第三方组件 `enableMacosAI` 沿用其原始 [Apache-2.0 License](Vendor/enableMacosAI/LICENSE)。

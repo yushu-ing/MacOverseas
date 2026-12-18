@@ -2,6 +2,25 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased] - 2026-12-19
+
+### 更新内容
+- **每日巡检去屎山、三语 README 隐私/权限披露补齐与错题本复盘（Loop 3）**：
+  - **清理 `Sources/GlassUI.swift` 遗留的 6 个零引用旧版 UI 死代码类（净减 424 行）**：移除启动台改版后已完全不再使用的 `HairlineView`、`FlowView`、`GlassCardView`、`CodeWellView`、`GlassPillButton` 与 `InteractiveRowControl`，保留在用的 `GlassMotion`、`FlippedView`、`GlassSurfaceView`、`GlassBadgePill`，零行为变更。
+  - **补齐三语 README 对「Siri 使用任何模型（千问桥接）」的权限路径、外连端点与开源致谢披露，并修正残留旧快捷键 `⌘8` → `⌘0`**：对齐 `AGENTS.md` §1.4 合规红线，在 `README.md`、`README.ja.md`、`README.en.md` 的「权限边界、风险声明与网络隐私披露」补全千问桥接主动启用时的提权路径、本机限定 CA、`0600` Key 缓存、用户配置模型 API / 透明透传 DNS（`223.5.5.5` / `119.29.29.29` / `1.1.1.1`）及非国行本地直连脱敏说明，补充 `SirilLM/siri-llm`（MIT）协议参考致谢，并修正 `README.md` / `README.ja.md` 中残留的 `⌘8` 与 `ツールバー中/日切替` 过时文案。
+  - **沉淀 `2026-12-18` 实机返工教训至 `.agent/LESSONS.md`**：新增 `L-005`（无头 `osascript` `-60008` 与 `System.keychain` ACL `-25308` 陷阱）、`L-006`（透明 HTTP/1.1 TLS 转发重复 `Content-Length` / 302 `http://` 跳转 / Cloudflare 502 RFC 7807 陷阱）与 `L-007`（新增提权/外连或改版 UI 同步 README 披露与清理死代码）；经三振核验暂无条目达到 3 个不同日期，未触发 `AGENTS.md` 自动升规。
+
+### 修改内容
+- `Sources/GlassUI.swift`：删除 6 个全仓零引用旧版 UI 类（731 行精简至 307 行）。
+- `README.md`、`README.ja.md`、`README.en.md`：修正残留 `⌘8` → `⌘0` 与日文截图标注，补齐千问桥接权限/外连隐私披露、本地直连脱敏说明及 `SirilLM/siri-llm`（MIT）致谢。
+- `.agent/LESSONS.md`：新增 `L-005`、`L-006`、`L-007` 三条观察条目。
+
+### 原因与踩坑
+- 每日代码审计确认：早期卡片式界面重构为原生 `4×2` 启动台后，6 个旧控件类滞留在 `Sources/GlassUI.swift` 中占该文件 58% 篇幅且全仓零引用；此外 `2026-12-18` 快速落地千问桥接与快捷键迁至 `⌘0` 后，`README.md` / `README.ja.md` 仍残留 `⌘8` 且未披露千问桥接主动启用时的管理员路径与外连 DNS/API 端点。本次在隔离清理分支集中收敛，不触碰任何 `HIGH-RISK` 路径。
+
+### 验证方式
+- 在独立 `loop/cleanup-20261219` 分支执行 `bash build.sh /tmp/MacOverseas-cleanup-verify.app && rm -rf /tmp/MacOverseas-cleanup-verify.app`，规则同步、23/23 CompanionCore & Swift↔JS 单测、8/8 QwenBridge 单测、三语 Launchpad UI 单测及 Universal 2 编译验签全部通过。
+
 ## [Unreleased] - 2026-12-18
 
 ### 更新内容

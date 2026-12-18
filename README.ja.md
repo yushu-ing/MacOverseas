@@ -48,7 +48,7 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
     src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 番号をコピー、またはチャンネルに参加" /></picture></a>
 </p>
 
-<img src="assets/preview-home-ja.png" alt="MacOverseas メイン画面：すべて準備完了・ツールバー中/日切替と 8 つの海外 Apple 機能" width="760" />
+<img src="assets/preview-home-ja.png" alt="MacOverseas メイン画面：すべて準備完了・ツールバー三言語切替と 8 つの海外 Apple 機能" width="760" />
 
 </div>
 
@@ -186,20 +186,22 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 - **通常の起動とすべての診断**：完全な読み取り専用であり、**管理者パスワードは不要**です。
 - **ユーザーが明示的にボタンを押して承認したときのみ**、システムのパスワードダイアログが表示されます：
   - **海外位置の適用 / ワンクリック復元**：`/var/db/locationd` の位置設定と `/private/var/db/com.apple.countryd/countryCodeCache.plist` を変更します（初回変更前に `/var/db/mac-location-preferences-probe/` へ自動バックアップされます。手動削除しないでください）。
+  - **Siri で任意モデル（macOS 27.3+ 中国本土 Qwen トラックで明示的に有効化した場合のみ）**：SHA-256 検証済みのローカルブリッジ `/Library/Application Support/MacOverseas/QwenBridge/`、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、システムキーチェーンの X.509 `nameConstraints` 限定 CA（**Qwen 3 ドメインのみ許可**・署名直後に `ca.key` を破棄）、および `/etc/hosts` の専用マークブロック（`# MacOverseas-QwenBridge-BEGIN/END`）を導入・削除します。またユーザー領域に `0600` で `~/Library/Application Support/MacOverseas/qwenbridge-client.json` を保持します（アンインストール時に完全削除・**SIP 無効化不要**）。
   - **地域コード解除の導入 / 更新 / アンインストール**：`/Library/Extensions/RegionSpoof.kext`、`/Library/Application Support/MacOverseas/region-kext-load.sh`、`/Library/LaunchDaemons/com.local.regionkext.plist` を配置または削除します。
-  - **旧 Apple CDN 一時 hosts の復元**：`/etc/hosts` に残っている旧バージョン由来のマーク付き行のみを削除します（v1.1.0 以降は `/etc/hosts` へ新規書き込みしません）。
+  - **旧 Apple CDN 一時 hosts の復元**：`/etc/hosts` に残っている旧バージョン由来の CDN マーク付き行のみを削除します（v1.1.0 以降は Apple CDN 高速化のために `/etc/hosts` へ書き込みしません）。
 
 ### 2. リスクと副作用について
 
-- 中国本土版 `CH/A` で Apple Intelligence を有効化するには、リカバリモードで「低セキュリティ → サードパーティ製カーネル機能拡張を許可」と `csrutil enable --without kext` の実行が必要です。有効中は **Mac 上で iPhone / iPad 用 iOS アプリを実行できなくなります**。最高セキュリティへ戻す場合は、「安全な復元」（`⌘8`）で拡張をアンインストール後、リカバリモードの「起動セキュリティユーティリティ」で「完全なセキュリティ」へ戻し `csrutil enable` を実行してください。
-- Apple News、海外版マップ、Spotlight・天気、TV+・メディアのみの有効化では **SIP 無効化不要であり、上記副作用は一切ありません**。
+- 中国本土版 `CH/A` で Apple Intelligence を有効化するには、リカバリモードで「低セキュリティ → サードパーティ製カーネル機能拡張を許可」と `csrutil enable --without kext` の実行が必要です。有効中は **Mac 上で iPhone / iPad 用 iOS アプリを実行できなくなります**。最高セキュリティへ戻す場合は、「安全な復元」（`⌘0`）で拡張をアンインストール後、リカバリモードの「起動セキュリティユーティリティ」で「完全なセキュリティ」へ戻し `csrutil enable` を実行してください。
+- Apple News、海外版マップ、Spotlight・天気、プライベートリレー、TV+・メディアおよび Siri で任意モデルの有効化では **SIP 無効化不要であり、上記副作用は一切ありません**。
 - オンラインサービスの地域別提供条件は Apple の利用規約やサーバー側ポリシーの変更に影響を受ける可能性があります。システム設定変更や macOS / Beta アップデート前には **Time Machine バックアップ** を推奨します。本ソフトウェアは個人学習およびクロスリージョン開発検証を目的としています。
 
 ### 3. 外部通信とプライバシーについて
 
 - 本アプリは分析 SDK や広告 SDK を一切含まず、個人情報を収集・送信しません。
 - 診断時には以下の公開エンドポイントへ必要な読み取り専用リクエストのみを送信します：`api.github.com` / `github.com`（到達性・Star 数確認）、Apple 公開プローブ（`ls.apple.com`、`guzzoni.apple.com`、`gs-loc.apple.com`、`apple-relay.*`、`mask-api.icloud.com`、`updates.cdn-apple.com`）、`chatgpt.com/cdn-cgi/trace`、および清浄度評価用の `my.ippure.com`（到達不可時は `ipinfo.io` へ自動フォールバック）。
-- グローバル IP の完全な値はメモリ上で出口比較した直後に `a.b.*.*` へマスクして破棄され、画面表示・診断レポート・AI プロンプトのいずれにも実 IP・正確な緯度経度・パスワード・購読 URL は含まれません（出口が `CN` の場合は都市・ISP・ASN も自動的に非表示にします）。
+- **「Siri で任意モデル（Qwen ブリッジ）」を明示的に設定・有効化した場合のみ**、ユーザーが指定したモデル API（OpenAI / Anthropic / Gemini / xAI / DeepSeek またはカスタム URL）へモデル取得・接続テスト・推論リクエストを送信し、Qwen OAuth サインイン等の透過中継のためシステム DNS またはパブリック DNS（`223.5.5.5` / `119.29.29.29` / `1.1.1.1`）で `/etc/hosts` を回避して名前解決します。API Key は `0600` でローカル保存され、診断レポートやログへは一切出力しません。
+- グローバル IP の完全な値はメモリ上で出口比較した直後に `a.b.*.*` へマスクして破棄され、画面表示・診断レポート・AI プロンプトのいずれにも実 IP・正確な緯度経度・パスワード・API Key・購読 URL は含まれません（出口が `CN` またはプロキシ非経由のローカル直結回線の場合は都市・ISP・ASN も自動的に非表示にします）。
 - 「AI におまかせ」利用時は、匿名化済みプロンプトを本ユーザーのみ読み取り可能な `~/Library/Caches/MacOverseas/ai-handoff-latest.md`（権限 `0600`）へ保存します。Web 版 AI（ChatGPT / Claude / Grok / Perplexity 等）を明示的にクリックした場合のみ、匿名化済みプロンプトが URL パラメータ経由で渡されます。
 
 </details>
@@ -234,5 +236,6 @@ shasum -a 256 MacOverseas-1.2.3-macOS-Universal.dmg
 
 - 位置情報・国コード制御および安全復元エンジン：**[chuupiAye/macgps](https://github.com/chuupiAye/macgps)**（MIT License）
 - 中国本土モデル向け Apple Intelligence 地域コード解除コンポーネント（`RegionSpoof.kext`、`install.sh`）：**[SkyBlue997/enableMacosAI](https://github.com/SkyBlue997/enableMacosAI)**（Apache License 2.0・完全なライセンスおよび改変通知は `Vendor/enableMacosAI/LICENSE`、`Vendor/enableMacosAI/NOTICE.txt` および App Bundle 内に同梱）
+- Qwen ブリッジ（`QwenBridge`）SSE プロトコル互換参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License・ネイティブ Swift 独自実装・詳細は `Helper/NOTICE-QwenBridge.txt`）
 
 本リポジトリのオリジナルコードは [MIT License](LICENSE) の下で公開されています。同梱のサードパーティコンポーネント `enableMacosAI` には元の [Apache-2.0 License](Vendor/enableMacosAI/LICENSE) が適用されます。

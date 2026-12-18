@@ -172,7 +172,7 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 - **Launch & all diagnostics:** 100% read-only — **no admin password requested**.
 - **Only when you explicitly click and confirm:**
   - **Apply Overseas Location / One-Click Restore:** Modifies `/var/db/locationd` and `/private/var/db/com.apple.countryd/countryCodeCache.plist` (automatically backed up to `/var/db/mac-location-preferences-probe/` before the first edit — do not delete).
-  - **Any AI for Siri (macOS 27.3+ China Qwen track only):** Installs/removes the SHA-256-verified local bridge helper (`MacQwenBridgeHelper`) and local loopback mapping when explicitly enabled — **no SIP changes**.
+  - **Any AI for Siri (macOS 27.3+ China Qwen track only, when explicitly enabled):** Installs or removes the SHA-256-verified local bridge helper under `/Library/Application Support/MacOverseas/QwenBridge/`, `/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`, a per-machine local CA in System Keychain with critical X.509 `nameConstraints` (**strictly limited to 3 Qwen hostnames**; `ca.key` is zero-shredded immediately), and a dedicated `# MacOverseas-QwenBridge-BEGIN/END` block in `/etc/hosts`, plus a user-only `0600` local API key cache at `~/Library/Application Support/MacOverseas/qwenbridge-client.json` (all removed cleanly on uninstall — **no SIP changes**).
   - **China `CH/A` Region Unlock Install / Refresh / Uninstall:** Writes or removes `/Library/Extensions/RegionSpoof.kext`, `/Library/Application Support/MacOverseas/region-kext-load.sh`, and `/Library/LaunchDaemons/com.local.regionkext.plist`.
   - **Legacy Apple CDN `/etc/hosts` Cleanup:** Only removes marked entries written by older versions (v1.1.0+ never writes CDN entries to `/etc/hosts`).
 
@@ -186,7 +186,8 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 
 - Zero telemetry, zero analytics SDKs, zero ads; no personal information is collected or uploaded.
 - During read-only diagnostics, MacOverseas sends read-only requests solely to: `api.github.com` / `github.com` (reachability & star count), public Apple probe hosts (`ls.apple.com`, `guzzoni.apple.com`, `gs-loc.apple.com`, `apple-relay.*`, `mask-api.icloud.com`, `updates.cdn-apple.com`), `chatgpt.com/cdn-cgi/trace`, and `my.ippure.com` (falls back to `ipinfo.io` if unreachable) to compute egress purity.
-- Full public IPs are compared strictly in memory, immediately masked to `a.b.*.*`, and discarded. Neither the UI, exported diagnostic reports, nor AI prompts ever contain full IPs, raw coordinates, passwords, or proxy subscription URLs (ASN/ISP/city are also hidden for `CN` or direct local broadband egress).
+- Only when you explicitly configure or enable **Any AI for Siri (Qwen Bridge)** do the configuration modal and local daemon connect to your chosen LLM API endpoint (OpenAI, Anthropic, Gemini, xAI, DeepSeek, or custom URL) for model discovery, connectivity tests, and chat/image forwarding, and perform direct UDP DNS lookups (system DNS or `223.5.5.5` / `119.29.29.29` / `1.1.1.1`) bypassing `/etc/hosts` for transparent Qwen OAuth passthrough. API keys are stored strictly locally with `0600` permissions and are never written to diagnostic reports or logs.
+- Full public IPs are compared strictly in memory, immediately masked to `a.b.*.*`, and discarded. Neither the UI, exported diagnostic reports, nor AI prompts ever contain full IPs, raw coordinates, passwords, API keys, or proxy subscription URLs (ASN/ISP/city are also hidden for `CN` or direct local broadband egress).
 - **`Fix with AI` (`⇧⌘P`)** writes the redacted prompt locally to `~/Library/Caches/MacOverseas/ai-handoff-latest.md` with strict `0600` permissions (current user only). Only if you explicitly click a web AI target (ChatGPT / Claude / Gemini / Grok / Perplexity) is the redacted prompt passed via URL parameter.
 
 </details>
@@ -248,5 +249,6 @@ Found a bug, false positive, or compatibility issue? **GitHub Issues** (ideal fo
 
 - Location, `countryd`, and safe rollback engine: **[chuupiAye/macgps](https://github.com/chuupiAye/macgps)** (MIT License)
 - Bundled China Mainland (`CH/A`) Apple Intelligence region unlock component (`RegionSpoof.kext`, `install.sh`): **[SkyBlue997/enableMacosAI](https://github.com/SkyBlue997/enableMacosAI)** (Apache License 2.0 — full license and modification notices are included in `Vendor/enableMacosAI/LICENSE`, `Vendor/enableMacosAI/NOTICE.txt`, and inside the App Bundle)
+- Qwen Bridge (`QwenBridge`) SSE wire-protocol compatibility reference: **[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)** (MIT License — independently implemented in native Swift; see `Helper/NOTICE-QwenBridge.txt`)
 
 Original code in this repository is licensed under the [MIT License](LICENSE). The bundled third-party component `enableMacosAI` remains under its original [Apache-2.0 License](Vendor/enableMacosAI/LICENSE).
