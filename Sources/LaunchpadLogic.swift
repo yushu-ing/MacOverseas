@@ -585,8 +585,13 @@ struct LaunchpadState {
         )
     }
 
-    func relatedProxyScenarios(for scenes: [ScenarioID]) -> [ScenarioID] {
-        var set = Set(scenes.filter { remainingSteps(for: $0).contains(where: \.relatedProxySection) })
+    // Manual export follows unfinished network steps only. AI handoff adds its own prerequisites.
+    var pendingProxyScenarios: [ScenarioID] {
+        pendingScenarios.filter { remainingSteps(for: $0).contains(where: \.relatedProxySection) }
+    }
+
+    private var relatedProxyScenarios: [ScenarioID] {
+        var set = Set(pendingProxyScenarios)
         if set.contains(.chatgptExtension) { set.insert(.appleIntelligence) }
         if set.contains(.appleIntelligence) {
             set.insert(.intlMaps)
@@ -679,7 +684,7 @@ struct LaunchpadState {
                 en: "All pending items work without disabling SIP: **do NOT disable SIP or lower system security!**"
             )
 
-        let proxyScopes = relatedProxyScenarios(for: scenes)
+        let proxyScopes = relatedProxyScenarios
         let proxyDomainsNote: String
         if proxyScopes.isEmpty {
             proxyDomainsNote = ""

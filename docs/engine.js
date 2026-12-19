@@ -11,10 +11,7 @@
 
   function collectSections(scenarios, catalog) {
     const cat = getCatalog(catalog);
-    const active = new Set(scenarios && scenarios.length ? scenarios : [
-      "apple_intelligence", "chatgpt_extension", "apple_news",
-      "intl_maps", "spotlight_weather", "private_relay", "media_suite", "dev_and_safety"
-    ]);
+    const active = new Set(scenarios);
     const matched = [];
     for (const sec of cat.sections) {
       if (sec.scenarios.some((id) => active.has(id))) {
@@ -35,6 +32,7 @@
   function generateProxyRules(client, scenarios, proxyGroup, catalog) {
     const group = sanitizeProxyGroup(proxyGroup);
     const { matched, needsAIProcs, cat } = collectSections(scenarios, catalog);
+    if (!matched.length) return "";
     const out = [];
 
     if (client === "clash_yaml") {

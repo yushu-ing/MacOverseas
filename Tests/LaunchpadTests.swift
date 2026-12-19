@@ -537,6 +537,45 @@ import QuartzCore
         precondition(app.overlay == nil && findButton("交给 AI 全搞定", inside: rootView)!.isHidden)
         precondition(recoveryBtn.frame.maxX == 672, "recovery button aligns flush to right margin when batch AI is hidden")
 
+        // #21: a ready Mac can still browse a single feature, never an implicit full export.
+        precondition(LaunchpadState(snapshot: readySnap, manualConfirmed: []).pendingProxyScenarios.isEmpty)
+        let pccOnly = makeSnapshot(region: overseas, probes: makeProbes(pccRelay: .timeout))
+        precondition(LaunchpadState(snapshot: pccOnly, manualConfirmed: ["gpt.step2"]).pendingProxyScenarios == [.appleIntelligence])
+        app.showProxyRules()
+        let ruleBody = app.overlay!.body
+        let pickers = collectSubviews(of: NSPopUpButton.self, inside: ruleBody)
+        let scope = pickers.first { $0.itemTitles.contains("全部规则") }!
+        let format = pickers.first { $0.itemTitles.contains(ProxyClientKind.clashYAML.shortName) }!
+        let code = collectSubviews(of: NSTextView.self, inside: ruleBody).first!
+        let copyRules = findButton("仅复制规则", inside: ruleBody)!
+        precondition(!scope.item(at: 0)!.isEnabled && code.string.isEmpty && !copyRules.isEnabled)
+        precondition(scope.itemTitles.count == ScenarioID.launchpadTiles.count + 2)
+        func chooseRuleOption(_ picker: NSPopUpButton, _ title: String) {
+            picker.selectItem(withTitle: title)
+            precondition(picker.titleOfSelectedItem == title)
+            precondition(picker.sendAction(picker.action, to: picker.target))
+        }
+        for feature in ScenarioID.launchpadTiles {
+            chooseRuleOption(scope, feature.tileCaption)
+            for client in ProxyClientKind.allCases {
+                chooseRuleOption(format, client.shortName)
+                let expected = ProxyRuleGenerator.generate(client: client, scenarios: [feature])
+                precondition(!expected.isEmpty && code.string == expected && !code.isEditable)
+                precondition(copyRules.isEnabled && copyRules.title == "仅复制规则")
+                click("仅复制规则")
+                precondition(board.string(forType: .string) == expected && copyRules.title == "已复制")
+            }
+        }
+        chooseRuleOption(scope, "全部规则")
+        precondition(code.string == ProxyRuleGenerator.generate(client: .routerTransparent, scenarios: ScenarioID.allCases))
+        click("关闭")
+        app.apply(snapshot: pccOnly, confirmed: ["gpt.step2"])
+        app.showProxyRules()
+        let pendingText = collectSubviews(of: NSTextView.self, inside: app.overlay!.body).first!.string
+        precondition(pendingText == ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.appleIntelligence]))
+        click("关闭")
+        app.apply(snapshot: readySnap, confirmed: ["gpt.step2"])
+
         // Verify macOS 27.3 overseas RoW Mac marks QwenBridge tile as 外区无需 and allows optional inspect
         let overseas273Snap = SystemEnvironmentSnapshot(
             hardwareModel: "Mac15,9", architecture: "Apple Silicon (arm64)", isAppleSilicon: true,
@@ -637,6 +676,10 @@ import QuartzCore
         precondition(findButton("复制直连规则（长期治本）", inside: app.overlay!.body) != nil)
         precondition(findButton("让 AI 帮我配好直连规则", inside: app.overlay!.body) != nil)
         precondition(findButton("临时一键提速（旁路由应急）", inside: app.overlay!.body) == nil)
+        click("让 AI 帮我配好直连规则")
+        let cdnPrompt = board.string(forType: .string)!
+        precondition(cdnPrompt.contains("DOMAIN-SUFFIX,cdn-apple.com,DIRECT"))
+        precondition(!cdnPrompt.contains("PROCESS-NAME,") && !cdnPrompt.contains("ls.apple.com"))
         click("关闭")
         app.apply(snapshot: readySnap, confirmed: ["gpt.step2"])
         precondition(!app.state!.shouldShowAppleCDNNotice, "no CDN clutter when fast and idle")

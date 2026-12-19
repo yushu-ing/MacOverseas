@@ -128,6 +128,7 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 
 ## Key Highlights
 
+- **Copy proxy rules by feature (source build).** Open **More (…) → Proxy Rules**, choose a feature and client format, then select **Copy Rules Only**. You can browse individual features even with no pending proxy steps. Choose **All Rules** for the full list. Previewing and copying leave your client configuration untouched.
 - **Read-Only Diagnostics + 6-Axis Purity + 13% Stall Rescue:** Detects Apple Silicon (including under Rosetta), macOS version/Beta, 3-state hardware region code, `eligibilityd` (`GREYMATTER` / `AMERICIUM` / `BEMBIDION`), `countryd` locks, and legacy `wloc` HTTPS MITM interception. Click **`Purity`** (`⌘K`) for a `0–100` egress score and one-click `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` rule to stop Apple Intelligence model downloads from stalling at 13%.
 - **Native Trilingual UI (`English` / `简体中文` / `日本語`) + Global AI Handoff (`⇧⌘P`):** Automatically orders ChatGPT, Claude, Gemini, Grok, and Perplexity first in English/Japanese modes, writes redacted handoff prompts locally (`0600`), and supports deep links or optional `⌘V` paste (**never auto-sends**).
 - **Hardened Execution Boundary:** All bundled location, Qwen Bridge, and `enableMacosAI` binaries/scripts have build-time pinned SHA-256 digests verified before and after privilege elevation, reject symlinks and unexpected files, and install China kext boot loaders under root-owned `/Library/Application Support/MacOverseas/` (never writable `/usr/local/bin`).

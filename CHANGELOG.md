@@ -5,6 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **按功能查看与复制代理规则（Refs #21）**。在「更多 → 代理规则」中选择待办、单项功能或全部规则，切换四种客户端格式。空选择不再导出全部规则，网页同步禁用空结果的复制操作。CDN 直连助手只请求处理 CDN 规则。
 - **补齐 Apple News / News+ 分流规则中的 CloudKit 网关（`DOMAIN,gateway.icloud.com`）与完整 News API 域名，修复「App 能打开但提示 `Feed Unavailable`」的分流规则缺口（Refs #20）**：
   - 在共享规则 SSOT `rules.json` 的 `apple_news` 分组补充精准单域名 `DOMAIN,gateway.icloud.com`（不匹配国区 `*.icloud.com.cn` 与相册/云盘大流量）以及 `news-todayconfig-edge.apple.com`、`news-client.apple.com`、`news-client-search.apple.com`、`news-sports-events.apple.com`、`news-assets.apple.com`、`news.apple.com`，并通过 `Tools/sync-rules.py` 同步至 `Sources/GeneratedRules.swift` 与 `docs/rules.generated.js`。
   - 在不增加任何 UI 控件与弹窗高度的前提下，精炼替换 `ScenarioEvaluator.evaluateAppleNews` 两处三语提示短句以点出 `gateway.icloud.com` 与 `Feed Unavailable`，并在中/英/日三语 `README` 折叠 FAQ 补齐 `Feed Unavailable` 完整排障指引。

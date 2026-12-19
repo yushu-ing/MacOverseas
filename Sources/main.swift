@@ -644,16 +644,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(MenuClosureItem(L("查看脱敏体检详情", ja: "匿名化診断レポートを表示", en: "View Redacted Diagnostic Report")) { [weak self] in
                 self?.showDocument(title: L("脱敏体检详情（不含坐标与 IP）", ja: "匿名化診断レポート（座標・実IPなし）", en: "Redacted Report (No Coordinates or IP)"), text: state.sanitizedReport)
             })
-            let proxyScopes = state.relatedProxyScenarios(for: state.pendingScenarios)
-            let ruleScenarios = proxyScopes.isEmpty ? ScenarioID.allCases : proxyScopes
-            let rulesSub = NSMenu(title: L("进阶：手动代理规则", ja: "上級：手動プロキシルール", en: "Advanced: Manual Proxy Rules"))
-            for client in ProxyClientKind.allCases {
-                rulesSub.addItem(MenuClosureItem(client.shortName) { [weak self] in
-                    let body = L("使用说明：", ja: "使い方：", en: "How to use: ") + "\(client.whereToUseHint)\n\n" + ProxyRuleGenerator.generate(client: client, scenarios: ruleScenarios)
-                    self?.showDocument(title: L("手动代理规则 · \(client.shortName)", ja: "手動プロキシルール · \(client.shortName)", en: "Manual Proxy Rules · \(client.shortName)"), text: body)
-                })
-            }
-            menu.addItem(withTitle: L("进阶：手动代理规则", ja: "上級：手動プロキシルール", en: "Advanced: Manual Proxy Rules"), action: nil, keyEquivalent: "").submenu = rulesSub
+            menu.addItem(MenuClosureItem(L("代理规则…", ja: "プロキシルール…", en: "Proxy Rules…")) { [weak self] in
+                self?.showProxyRules()
+            })
 
             if !state.manualConfirmed.isEmpty {
                 menu.addItem(MenuClosureItem(L("重置手动确认项", ja: "手動確認済み項目をリセット", en: "Reset Manual Confirmations")) { [weak self] in
@@ -2572,7 +2565,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             body.place(
                 LaunchActionButton(L("让 AI 帮我配好直连规则", ja: "AI に直結ルールを設定してもらう", en: "Let AI Add Direct Rule"), symbol: "sparkles") { [weak self] _ in
-                    self?.handoffProxyToAI(for: .appleIntelligence)
+                    let prompt = L(
+                        "只检查下方 Apple CDN 直连规则。先展示差异，经我确认并备份后再修改，保留其他分流和进程规则。",
+                        ja: "下記の Apple CDN 直結ルールのみ確認してください。差分を示し、承認とバックアップ後に変更し、他の振り分けとプロセスルールは維持してください。",
+                        en: "Check only the Apple CDN direct rule below. Show the diff, get my approval and back up before editing. Preserve other routing and process rules."
+                    ) + "\n\n" + state.appleCDNDirectRuleSnippet
+                    self?.presentAIHandoffCopiedModal(
+                        title: L("CDN 直连指令已复制", ja: "CDN 直結の指示をコピーしました", en: "CDN Instructions Copied"),
+                        subtitle: L("仅处理 Apple CDN 直连规则。", ja: "Apple CDN の直結ルールのみが対象です。", en: "Only the Apple CDN direct rule is in scope."),
+                        prompt: prompt, compactPrompt: prompt
+                    )
                 },
                 240, 204, btnW, 34
             )
@@ -2961,10 +2963,73 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    private func showDocument(title: String, text: String) {
-        let body = presentPopover(width: 520, height: 306)
-        body.addText(title, 36, 14, 448, 24, size: 15.5, weight: .semibold)
-        let scroll = body.place(NSScrollView(), 16, 48, 488, 198)
+    func showProxyRules() {
+        guard let state else { return }
+        let body = presentPopover(width: 568, height: 344)
+        body.addText(L("代理规则", ja: "プロキシルール", en: "Proxy Rules"), 18, 14, 196, 24, size: 15.5, weight: .semibold, alignment: .left)
+        let summary = body.addText("", 216, 17, 296, 20, size: 12, secondary: true, alignment: .right)
+
+        let pending = state.pendingProxyScenarios
+        let features = ScenarioID.launchpadTiles.filter(\.needsProxyRules)
+        let scopes = [pending] + features.map { [$0] } + [features]
+        let scope = body.place(ClosurePopUpButton(frame: .zero, pullsDown: false), 16, 45, 262, 26)
+        scope.setAccessibilityLabel(L("功能", ja: "機能", en: "Feature"))
+        scope.addItem(withTitle: L("当前代理待办", ja: "未完了のプロキシ設定", en: "Pending Proxy Steps"))
+        scope.addItems(withTitles: features.map(\.tileCaption))
+        scope.addItem(withTitle: L("全部规则", ja: "すべてのルール", en: "All Rules"))
+        scope.autoenablesItems = false
+        scope.item(at: 0)?.isEnabled = !pending.isEmpty
+        scope.selectItem(at: 0)
+
+        let clients = ProxyClientKind.allCases
+        let format = body.place(ClosurePopUpButton(frame: .zero, pullsDown: false), 288, 45, 264, 26)
+        format.setAccessibilityLabel(L("客户端格式", ja: "クライアント形式", en: "Client Format"))
+        format.addItems(withTitles: clients.map(\.shortName))
+        format.selectItem(at: clients.firstIndex(of: state.snapshot.detectedProxyClient ?? .clashYAML) ?? 0)
+
+        let scroll = body.place(NSScrollView(), 16, 81, 536, 203)
+        let code = makeDocumentTextView(in: scroll)
+        let empty = body.addText(
+            L("暂无代理待办，请在上方选择要查看的功能。", ja: "未完了の設定はありません。上で機能を選んでください。", en: "No proxy steps pending. Choose a feature above to see its rules."),
+            20, 165, 528, 42, size: 13, secondary: true
+        )
+        let hint = body.addText(
+            L("请将 PROXY 换成自己的策略组名，保留 DIRECT。", ja: "PROXY は実際のグループ名に変更し、DIRECT は維持します。", en: "Replace PROXY with your group name. Keep DIRECT."),
+            18, 305, 376, 20, size: 12, secondary: true, alignment: .left
+        )
+        let copyTitle = L("仅复制规则", ja: "ルールのみコピー", en: "Copy Rules Only")
+        let copy = body.place(LaunchActionButton(copyTitle, symbol: "doc.on.doc", primary: true) { [weak self] sender in
+            guard !code.string.isEmpty, self?.copyToPasteboard(code.string) == true else { return }
+            sender.title = L("已复制", ja: "コピー済み", en: "Copied")
+        }, 396, 296, 156, 34)
+
+        let update: (Int) -> Void = { [weak scope, weak format] _ in
+            guard let scope, let format else { return }
+            let client = clients[format.indexOfSelectedItem]
+            let selected = scopes[scope.indexOfSelectedItem]
+            let preview = ProxyRuleGenerator.preview(client: client, scenarios: selected)
+            let isEmpty = preview.text.isEmpty
+            code.string = preview.text
+            code.scrollRangeToVisible(NSRange(location: 0, length: 0))
+            scroll.isHidden = isEmpty
+            empty.isHidden = !isEmpty
+            hint.isHidden = isEmpty
+            format.toolTip = client.whereToUseHint
+            scope.toolTip = selected.map(\.tileCaption).joined(separator: " · ")
+            summary.stringValue = isEmpty ? "" : L(
+                "\(preview.domainCount) 条域名 · \(preview.processCount) 条进程",
+                ja: "ドメイン \(preview.domainCount) 件 · プロセス \(preview.processCount) 件",
+                en: "Domains \(preview.domainCount) · Processes \(preview.processCount)"
+            )
+            copy.isEnabled = !isEmpty
+            copy.title = copyTitle
+        }
+        scope.onSelectionChange = update
+        format.onSelectionChange = update
+        update(0)
+    }
+
+    private func makeDocumentTextView(in scroll: NSScrollView) -> NSTextView {
         scroll.hasVerticalScroller = true
         let tv = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
         tv.isEditable = false
@@ -2975,8 +3040,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tv.isVerticallyResizable = true
         tv.autoresizingMask = [.width]
         tv.textContainer?.widthTracksTextView = true
-        tv.string = text
         scroll.documentView = tv
+        return tv
+    }
+
+    private func showDocument(title: String, text: String) {
+        let body = presentPopover(width: 520, height: 306)
+        body.addText(title, 36, 14, 448, 24, size: 15.5, weight: .semibold)
+        let scroll = body.place(NSScrollView(), 16, 48, 488, 198)
+        makeDocumentTextView(in: scroll).string = text
         body.place(LaunchActionButton(L("一键复制", ja: "コピー", en: "Copy All"), symbol: "doc.on.doc", primary: true) { [weak self] sender in
             if self?.copyToPasteboard(text) == true { sender.title = L("已复制", ja: "コピー済み", en: "Copied") }
         }, 197, 258, 126, 34)

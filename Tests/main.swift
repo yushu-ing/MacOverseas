@@ -439,23 +439,22 @@ test("ProxyRuleGenerator uses valid Mihomo +. fake-ip-filter and matches docs/en
     ctx.evaluateScript(engineJS)
     expect(jsError == nil, "JS engine loaded cleanly: \(jsError ?? "")")
 
-    let combos: [[ScenarioID]] = [
-        [.appleIntelligence],
-        [.chatgptExtension, .appleIntelligence],
-        [.appleNews, .intlMaps],
-        [.privateRelay],
-        [.mediaSuite],
-        ScenarioID.allCases,
-    ]
+    // Parity alone can't catch both engines silently expanding an empty selection.
+    let features = ScenarioID.allCases.filter(\.needsProxyRules)
+    let subsets = (0..<(1 << features.count)).map { mask in
+        features.indices.filter { mask & (1 << $0) != 0 }.map { features[$0] }
+    }
+    let combos = subsets + [[.devAndSafety], ScenarioID.allCases]
     for client in ProxyClientKind.allCases {
         for combo in combos {
-            let swiftOut = ProxyRuleGenerator.generate(client: client, scenarios: combo, proxyGroup: "US-Proxy")
+            let swiftOut = ProxyRuleGenerator.generate(client: client, scenarios: combo, proxyGroup: "US-Proxy", language: .zhHans)
             expect(!swiftOut.contains("*.apple-relay.*"), "no invalid *.apple-relay.* wildcard")
             expect(!swiftOut.contains("fitness.apple.com"), "no non-existent macOS fitness.apple.com")
             let scRaw = combo.map(\.rawValue)
             let fn = ctx.objectForKeyedSubscript("MacOverseasEngine")!.objectForKeyedSubscript("generateProxyRules")!
             let jsOut = fn.call(withArguments: [client.rawValue, scRaw, "US-Proxy"])!.toString()!
             expect(swiftOut == jsOut, "Swift <-> JS rule output mismatch for client=\(client.rawValue), scenarios=\(scRaw)")
+            expect(swiftOut.isEmpty == !combo.contains(where: \.needsProxyRules), "only explicit features produce rules: \(scRaw)")
         }
     }
 
@@ -503,6 +502,27 @@ test("ProxyRuleGenerator uses valid Mihomo +. fake-ip-filter and matches docs/en
     expect(aiClash.contains("'+.cdn-apple.com'"), "Mihomo fake-ip-filter includes +.cdn-apple.com")
     let aiSurge = ProxyRuleGenerator.generate(client: .surgeSGModule, scenarios: [.appleIntelligence], proxyGroup: "US-Proxy")
     expect(aiSurge.contains("DOMAIN-SUFFIX,cdn-apple.com,DIRECT"), "cdn-apple.com stays DIRECT in Surge module")
+}
+
+test("Manual proxy rules respect explicit scopes, shared domains, fixed policies and client capabilities") {
+    for client in ProxyClientKind.allCases {
+        func rules(_ scenes: [ScenarioID]) -> String {
+            ProxyRuleGenerator.generate(client: client, scenarios: scenes, proxyGroup: "MyGroup")
+        }
+        let maps = rules([.intlMaps])
+        expect(maps.contains("DOMAIN-SUFFIX,ls.apple.com,MyGroup"), "Maps must include geolocation")
+        expect(!maps.contains("gateway.icloud.com") && !maps.contains("PROCESS-NAME,"), "Maps must not include News or AI")
+        expect(rules([.appleNews, .intlMaps, .appleNews]) == rules([.appleNews]), "shared sections appear exactly once")
+        let ai = rules([.appleIntelligence])
+        let gpt = rules([.chatgptExtension])
+        expect(!ai.contains("openai.com") && gpt.contains("openai.com"), "Apple Intelligence doesn't imply ChatGPT")
+        expect(!gpt.contains("DOMAIN-SUFFIX,ls.apple.com,"), "ChatGPT alone doesn't imply Maps")
+        let all = rules(ScenarioID.allCases)
+        expect(all.contains("DOMAIN,gateway.icloud.com,MyGroup") && all.contains("tv.apple.com,MyGroup"), "explicit all includes News and Media")
+        expect(all.contains("DOMAIN-SUFFIX,cdn-apple.com,DIRECT"), "CDN policy must not be overwritten")
+        let count = all.components(separatedBy: "PROCESS-NAME,").count - 1
+        expect(count == (client == .routerTransparent ? 0 : SharedRuleCatalog.aiProcesses.count), "no duplicate or unsupported processes")
+    }
 }
 
 test("Apple Model CDN probe classifier & hosts helper handle KS-CLOUD/Kunlun domestic vs slow US-LAX proxy and zero-false-positive overseas") {

@@ -2712,6 +2712,12 @@ enum LocalSystemInspector {
 // MARK: - Tailored Proxy Rule Generator (Backed by SharedRuleCatalog / rules.json)
 
 enum ProxyRuleGenerator {
+    struct Preview {
+        let text: String
+        let domainCount: Int
+        let processCount: Int
+    }
+
     static func sanitizeGroup(_ raw: String) -> String {
         let cleaned = raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2741,10 +2747,20 @@ enum ProxyRuleGenerator {
         proxyGroup: String = "PROXY",
         language: AppLanguage = AppLanguageManager.current
     ) -> String {
-        let active = Set(scenarios.isEmpty ? ScenarioID.allCases : scenarios)
+        preview(client: client, scenarios: scenarios, proxyGroup: proxyGroup, language: language).text
+    }
+
+    static func preview(
+        client: ProxyClientKind,
+        scenarios: [ScenarioID],
+        proxyGroup: String = "PROXY",
+        language: AppLanguage = AppLanguageManager.current
+    ) -> Preview {
+        let active = Set(scenarios)
         let group = sanitizeGroup(proxyGroup)
         let matched = SharedRuleCatalog.sections.filter { !$0.scenarios.isDisjoint(with: active) }
-        let needsAIProcs = active.contains(.appleIntelligence) || active.contains(.chatgptExtension)
+        guard !matched.isEmpty else { return Preview(text: "", domainCount: 0, processCount: 0) }
+        let needsAIProcs = client != .routerTransparent && (active.contains(.appleIntelligence) || active.contains(.chatgptExtension))
 
         var out: [String] = []
         switch client {
@@ -2895,7 +2911,11 @@ enum ProxyRuleGenerator {
                 }
             }
         }
-        return out.joined(separator: "\n")
+        return Preview(
+            text: out.joined(separator: "\n"),
+            domainCount: matched.reduce(0) { $0 + $1.rules.count },
+            processCount: needsAIProcs ? SharedRuleCatalog.aiProcesses.count : 0
+        )
     }
 
     private static func jsonQuoted(_ s: String) -> String {

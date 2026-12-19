@@ -100,10 +100,10 @@ function loadPersistedState() {
     const g = params.get("g");
     if (g) state.proxyGroup = MacOverseasEngine.sanitizeProxyGroup(g);
     const s = params.get("s");
-    if (s) {
+    if (s !== null) {
       const validIds = new Set(SCENARIOS.map((x) => x.id));
       const picked = s.split(",").filter((x) => validIds.has(x));
-      if (picked.length) state.selected = new Set(picked);
+      state.selected = new Set(picked);
     }
   }
 }
@@ -172,7 +172,7 @@ function renderScenarioCards() {
   const wrap = document.getElementById("scenario-cards");
   wrap.innerHTML = SCENARIOS.map((s) => {
     const sel = state.selected.has(s.id) ? "selected" : "";
-    return `<button type="button" class="sc-card ${sel}" data-sc="${s.id}">
+    return `<button type="button" class="sc-card ${sel}" data-sc="${s.id}" aria-pressed="${state.selected.has(s.id)}">
       <strong>${state.selected.has(s.id) ? "✓ " : ""}${s.title}</strong>
       <span>${s.short}</span>
     </button>`;
@@ -181,7 +181,7 @@ function renderScenarioCards() {
   wrap.querySelectorAll(".sc-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.sc;
-      if (state.selected.has(id) && state.selected.size > 1) {
+      if (state.selected.has(id)) {
         state.selected.delete(id);
       } else {
         state.selected.add(id);
@@ -193,6 +193,18 @@ function renderScenarioCards() {
 
 function buildSteps() {
   const s = state.selected;
+  if (!s.size) return { steps: [], needsSIP: false };
+  if (s.size === 1 && s.has("dev_and_safety")) {
+    return {
+      needsSIP: false,
+      steps: [{
+        id: "web.restore",
+        title: "在 Mac 解锁助手中打开「安全回退」",
+        doneSummary: "已检查回退选项",
+        desc: "按需选择还原项目，保留现有代理配置。",
+      }],
+    };
+  }
   const wantsAI = s.has("apple_intelligence") || s.has("chatgpt_extension");
   const isCH = state.region === "ch" || state.region === "unknown";
   const isSpoofed = state.region === "spoofed";
@@ -289,6 +301,10 @@ function buildSteps() {
 }
 
 function buildAIPrompt() {
+  if (!state.selected.size) return "";
+  if (state.selected.size === 1 && state.selected.has("dev_and_safety")) {
+    return "请帮我只读检查 Mac 解锁助手的安全回退选项，保留现有代理配置和原始备份。";
+  }
   const chosen = SCENARIOS.filter((x) => state.selected.has(x.id)).map((x) => x.title).join("、");
   const regionMap = { ch: "国行 Mac（CH/A）", spoofed: "国行已伪装（RegionSpoof.kext）", overseas: "原生海外版 Mac", unknown: "未确认区码" };
   const proxyLabel = {
@@ -346,11 +362,12 @@ function renderAll() {
   const { steps, needsSIP } = buildSteps();
   const sipBadge = document.getElementById("roadmap-sip-badge");
   sipBadge.textContent = needsSIP ? "国行 AI 需调整 SIP" : "全程无需关闭 SIP";
-  sipBadge.className = `badge ${needsSIP ? "orange" : "green"}`;
+  sipBadge.className = steps.length ? `badge ${needsSIP ? "orange" : "green"}` : "hidden";
 
   const remaining = steps.filter((st) => !(st.autoDone || state.doneSteps.has(st.id))).length;
-  document.getElementById("roadmap-summary").textContent =
-    remaining === 0 ? `全部 ${steps.length} 步已完成` : `还差 ${remaining} / ${steps.length} 步 · 已完成项自动收起`;
+  document.getElementById("roadmap-summary").textContent = !steps.length
+    ? "请选择目标场景"
+    : remaining === 0 ? `全部 ${steps.length} 步已完成` : `还差 ${remaining} / ${steps.length} 步 · 已完成项自动收起`;
 
   const ol = document.getElementById("roadmap-steps");
   ol.innerHTML = steps.map((st, idx) => {
@@ -394,18 +411,29 @@ function renderAll() {
     router: "软路由 / 旁路由",
   };
   const proxyHowTo = {
-    clash_yaml: "<strong>怎么用：</strong>不会改代码请先直接切「全局模式」+ 开「TUN 模式」，或点右侧让 AI 自动帮你改。如果要手动改：打开 Clash Verge → 左侧「订阅」→ 编辑「全局扩展覆写配置」→ 把下方 PROXY 改成你自己的节点分组名后粘贴保存。",
-    clash_script: "<strong>进阶说明：</strong>仅适合熟悉 Clash Verge Rev 的用户：左侧「订阅」→ 编辑「全局扩展脚本」→ 粘贴进去保存即可自动置顶；看不懂直接点右侧让 AI 帮改。",
-    surge_sgmodule: "<strong>怎么用：</strong>Surge 顶部菜单栏只勾选「增强模式」、取消「设为系统代理」；把下方规则粘贴到配置文件 [Rule] 最顶部，或点右侧让 AI 帮改。",
-    router: "<strong>怎么用：</strong>把下方规则放到软路由规则最顶部，并放行 UDP 443；不会改点右侧让 AI 帮改。",
+    clash_yaml: "先核对分组名和已有规则，再将片段合并到全局扩展覆写配置。保留 DIRECT 直连策略。",
+    clash_script: "脚本会在现有规则前插入下方分流。合并到 Clash Verge Rev 的全局扩展脚本前，请检查重复项和优先级。",
+    surge_sgmodule: "可保存为独立模块。合并到已有配置时，只复制 [Rule] 下方的规则行并检查优先级。",
+    router: "按路由器支持的格式合并规则，先检查已有分流的优先级。",
   };
   const activeScenarios = [...state.selected];
   const group = MacOverseasEngine.sanitizeProxyGroup(state.proxyGroup);
-  document.getElementById("rules-subtitle").textContent = `适配：${proxyNames[state.proxy]} · 分组名：${group}`;
+  const rules = MacOverseasEngine.generateProxyRules(state.proxy, activeScenarios, group);
+  const prompt = buildAIPrompt();
+  const features = SCENARIOS.filter((s) => state.selected.has(s.id) && s.id !== "dev_and_safety");
+  document.getElementById("rules-subtitle").textContent = rules
+    ? `${features.map((s) => s.title).join("、")} · ${proxyNames[state.proxy]} · ${group}`
+    : (activeScenarios.length ? "当前场景无需代理规则" : "请先选择要查看规则的功能");
   const howtoEl = document.getElementById("rules-howto");
-  if (howtoEl) howtoEl.innerHTML = proxyHowTo[state.proxy];
-  document.getElementById("rules-output").textContent = MacOverseasEngine.generateProxyRules(state.proxy, activeScenarios, group);
-  document.getElementById("ai-prompt-output").textContent = buildAIPrompt();
+  howtoEl.hidden = !rules;
+  howtoEl.textContent = rules ? proxyHowTo[state.proxy] : "";
+  document.getElementById("rules-output").textContent = rules;
+  document.getElementById("copy-rules-btn").disabled = !rules;
+  document.getElementById("ai-prompt-output").textContent = prompt;
+  document.getElementById("copy-ai-prompt-btn").disabled = !prompt;
+  document.getElementById("do-it-all-ai-btn").disabled = !prompt;
+  document.getElementById("ai-prompt-hint").hidden = !rules;
+  document.querySelectorAll("#rules pre").forEach((block) => { block.hidden = !block.textContent; });
 
   document.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.onclick = () => copyText(btn.dataset.copy, "已复制命令到剪贴板");
@@ -492,7 +520,7 @@ document.querySelectorAll(".preset-btn").forEach((btn) => {
 
 document.getElementById("copy-rules-btn").addEventListener("click", () => {
   const text = document.getElementById("rules-output").textContent;
-  copyText(text, "已复制可直接粘贴的专属代理规则");
+  if (text) copyText(text, "已复制所选功能的代理规则");
 });
 
 document.getElementById("copy-ai-prompt-btn").addEventListener("click", () => {
