@@ -60,3 +60,10 @@
 - **occurrences**: `["2026-12-18"]`（1/3）
 - **根因**：功能快速迭代（如 `4×2` 首页改版、快捷键 `⌘8→⌘0`、新增 `QwenBridge` 提权与外连端点）后，容易遗留旧版未引用的 UI 类死代码（如 `Sources/GlassUI.swift` 遗留 6 个旧控件类共 424 行）及 `README.md` / `README.ja.md` 权限边界、外部端点披露与旧快捷键漂移。
 - **防线**：凡引入新提权路径、外部网络端点或改版 UI/快捷键，合并前须同步核对中/日/英三份 README 的权限边界与隐私披露章节（对齐 `AGENTS.md` §1.4），并在 Loop 3 每日巡检中扫描零引用死代码及时清理。
+
+### L-008 · 自动化 Loop 切分支必须加 `--no-track` 并显式推送 `HEAD:refs/heads/loop/<slug>` 防止误推 `origin/main`
+- **category**: `loop-ops`
+- **status**: `watching`
+- **occurrences**: `["2026-12-19"]`（1/3）
+- **根因**：当本地 Git 仓库配置了 `push.default = upstream` 时，若自动化 Loop 从 `origin/main` 切出 `loop/*` 分支未显式加 `--no-track`，新分支会自动绑定 `origin/main` 为上游；随后执行隐式 `git push` 或 `git push origin HEAD` 会直接将提交推上 `origin/main`，触发 `AGENTS.md` §5 严禁自动推送主干的半自动红线。
+- **防线**：自动化 Loop 创建分支或临时 worktree 一律使用 `git worktree add --no-track -b loop/<slug> <dir> origin/main`（或 `git checkout --no-track -b ...`），推送前核验无 `origin/main` 上游跟踪并始终使用显式完整 refspec `git push -u origin HEAD:refs/heads/loop/<slug>`，推送后复核 `origin/main` 指针未变动。
