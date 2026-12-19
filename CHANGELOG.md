@@ -5,11 +5,13 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **记录 Loop 运维错题本条目 `L-008`（Loop 3 每日巡检复盘）**：沉淀自动化 `loop/*` 分支切出与推送防线（强制 `--no-track` + 显式 `HEAD:refs/heads/loop/<slug>` refspec），防止在 `push.default = upstream` 配置下误推 `origin/main`。
 - **补齐 Apple News / News+ 分流规则中的 CloudKit 网关（`DOMAIN,gateway.icloud.com`）与完整 News API 域名，修复「App 能打开但提示 `Feed Unavailable`」的分流规则缺口（Refs #20）**：
   - 在共享规则 SSOT `rules.json` 的 `apple_news` 分组补充精准单域名 `DOMAIN,gateway.icloud.com`（不匹配国区 `*.icloud.com.cn` 与相册/云盘大流量）以及 `news-todayconfig-edge.apple.com`、`news-client.apple.com`、`news-client-search.apple.com`、`news-sports-events.apple.com`、`news-assets.apple.com`、`news.apple.com`，并通过 `Tools/sync-rules.py` 同步至 `Sources/GeneratedRules.swift` 与 `docs/rules.generated.js`。
   - 在不增加任何 UI 控件与弹窗高度的前提下，精炼替换 `ScenarioEvaluator.evaluateAppleNews` 两处三语提示短句以点出 `gateway.icloud.com` 与 `Feed Unavailable`，并在中/英/日三语 `README` 折叠 FAQ 补齐 `Feed Unavailable` 完整排障指引。
 
 ### 修改内容
+- `.agent/LESSONS.md`、`CHANGELOG.md`：新增 `L-008`（`loop-ops`，1/3），记录 `push.default = upstream` 叠加未加 `--no-track` 导致 `loop/*` 分支误推 `origin/main` 的根因与防线。
 - `rules.json`、`Sources/GeneratedRules.swift`、`docs/rules.generated.js`：补齐 `apple_news` 分组精准 `DOMAIN,gateway.icloud.com` 与完整 Apple News API/CDN 域名并同步 SSOT。
 - `Sources/CompanionCore.swift`：等长精炼替换 `evaluateAppleNews` 的 `pep/gcc` 提示与 `Feed Unavailable` 排障短句（三语）。
 - `README.md`、`README.en.md`、`README.ja.md`：在折叠 FAQ 新增 Apple News `Feed Unavailable` 排障条目（三语）。
