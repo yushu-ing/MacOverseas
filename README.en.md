@@ -1,5 +1,5 @@
-> [!NOTE]
-> **Latest Update:** The author is currently testing **macOS 27.3** compatibility (including **Any AI for Siri**) — a new release is coming soon.
+> [!IMPORTANT]
+> **The Qwen Bridge (Any AI for Siri) is still in public beta.** Please report bugs via [Issues](https://github.com/yushu-ing/MacOverseas/issues); code fixes are welcome as [PRs](https://github.com/yushu-ing/MacOverseas/pulls). Spam or low-effort PRs will be blocked.
 
 <div align="center">
 

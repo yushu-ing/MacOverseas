@@ -6,6 +6,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 
 ### 更新内容
 - **记录 Loop 运维错题本条目 `L-008`（Loop 3 每日巡检复盘）**：沉淀自动化 `loop/*` 分支切出与推送防线（强制 `--no-track` + 显式 `HEAD:refs/heads/loop/<slug>` refspec），防止在 `push.default = upstream` 配置下误推 `origin/main`。
+- **三语 README 顶部新增千问桥接公开测试版提示**：`README.md` / `README.ja.md` / `README.en.md` 首行改为 `[!IMPORTANT]` 横幅，说明「Siri 使用任何模型（千问桥接）仍为公开测试版，Bug 反馈请提交 Issue、代码修复欢迎 PR、垃圾灌水 PR 会被拉黑」，并顺手移除 `README.en.md` 在 v1.3.0 发版时漏删的 macOS 27.3 临时预告横幅（验证：GitHub 渲染 Markdown 语法预览，纯文档改动不涉及代码与构建）。
 - **补齐 Apple News / News+ 分流规则中的 CloudKit 网关（`DOMAIN,gateway.icloud.com`）与完整 News API 域名，修复「App 能打开但提示 `Feed Unavailable`」的分流规则缺口（Refs #20）**：
   - 在共享规则 SSOT `rules.json` 的 `apple_news` 分组补充精准单域名 `DOMAIN,gateway.icloud.com`（不匹配国区 `*.icloud.com.cn` 与相册/云盘大流量）以及 `news-todayconfig-edge.apple.com`、`news-client.apple.com`、`news-client-search.apple.com`、`news-sports-events.apple.com`、`news-assets.apple.com`、`news.apple.com`，并通过 `Tools/sync-rules.py` 同步至 `Sources/GeneratedRules.swift` 与 `docs/rules.generated.js`。
   - 在不增加任何 UI 控件与弹窗高度的前提下，精炼替换 `ScenarioEvaluator.evaluateAppleNews` 两处三语提示短句以点出 `gateway.icloud.com` 与 `Feed Unavailable`，并在中/英/日三语 `README` 折叠 FAQ 补齐 `Feed Unavailable` 完整排障指引。

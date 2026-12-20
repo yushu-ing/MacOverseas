@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **千问桥接（Siri 使用任何模型）目前仍为公开测试版。** Bug 反馈请提交 [Issue](https://github.com/yushu-ing/MacOverseas/issues)，代码修复欢迎提交 [PR](https://github.com/yushu-ing/MacOverseas/pulls)；垃圾灌水 PR 会被直接拉黑。
+
 <div align="center">
 
 <img src="assets/icon.png" alt="Mac解锁助手 (MacOverseas) — macOS Apple Ecosystem Unlock App Icon" width="96" />

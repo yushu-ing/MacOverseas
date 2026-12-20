@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Qwen ブリッジ（Siri で任意のモデルを使用）は現在パブリックベータ版です。** 不具合の報告は [Issue](https://github.com/yushu-ing/MacOverseas/issues) へ、コード修正の [PR](https://github.com/yushu-ing/MacOverseas/pulls) も歓迎します。スパム・低品質な PR はブロックします。
+
 <div align="center">
 
 <img src="assets/icon.png" alt="MacOverseas アプリアイコン" width="96" />
