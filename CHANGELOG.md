@@ -2,6 +2,22 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+
+### 更新内容
+- **记录测试与 CI 错题本条目 `L-009`（Loop 3 每日巡检复盘）**：沉淀单测入口显式锁定确定性基线语言（不依赖宿主机 `Locale.preferredLanguages`）及 GitHub Actions Runner 须匹配 macOS 26 Liquid Glass SDK 的防线。
+
+### 修改内容
+- `.agent/LESSONS.md`、`CHANGELOG.md`：新增 `L-009`（`ci-and-tests`，`["2026-12-21"]`，1/3），复盘 `c12683c` / `4eb6c90` 两次 CI 失败根因与长期护栏。
+
+### 原因与踩坑
+- 2026-12-21 接入 `.github/workflows/ci.yml` 时，`Tests/main.swift` 隐式依赖宿主机中文语言导致英文 CI 报 `FAIL: US allowed`，且 `macos-15` Runner 缺少 macOS 26 SDK 的 `NSGlassEffectView` / `NSGlassEffectContainerView` 符号；虽已分别由 `4eb6c90` 与 `77e2398` 修复，仍需沉淀入错题本避免新增测试或调整 CI 时重犯。
+
+### 验证方式
+- 运行 `python3 Tools/loop/audit_repo.py --ci` 核验 `L-009` 解析与全仓规则/发版/安全审计全绿（纯文档改动，且基线 `origin/main` `ff8dc14` 已通过全量 `bash build.sh` 与 Universal 2 Ad-hoc 验签）。
+
+---
+
 ## [1.3.3] - 2026-12-21
 
 ### 更新内容
