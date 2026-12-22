@@ -363,11 +363,35 @@ def fetch_pr_ci_checks(repo: str, head_sha: str) -> list[dict[str, Any]]:
     return out
 
 
-def build_live_snapshot(repo: str, state_dir: Path, snapshot_id: str) -> dict[str, Any]:
+def build_live_snapshot(
+    repo: str,
+    state_dir: Path,
+    snapshot_id: str,
+    repo_dir: Path | None = None,
+    base_snapshot: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Safely merge-refresh an existing pending snapshot before committing cursor.
+
+    Hardening against concurrent-window swallowing (Issue #27 root cause):
+    - Never adds brand-new Issues opened after `check` into cursor (leaves them for next `check`).
+    - Only refreshes an existing Issue's counters when title/body are unchanged and ONLY internal
+      maintainer comments were appended (never swallows concurrent external replies or edits).
+    - Never adds brand-new non-loop PRs opened after `check`; preserves existing PR signatures so
+      concurrent pushes/comments/reviews on existing PRs are never swallowed.
+    """
     open_items = gh_api_list_paginated(f"repos/{repo}/issues?state=open", per_page=100, max_pages=10)
-    prev_snapshot = load_json(state_dir / "github-pending-snapshot.json", {})
+    prev_snapshot = base_snapshot if base_snapshot is not None else load_json(state_dir / "github-pending-snapshot.json", {})
     prev_issues = prev_snapshot.get("issues", {})
     prev_prs = prev_snapshot.get("prs", {})
+    team_identities = load_team_identities(state_dir)
+    local_identity_cache: dict[str, Any] | None = None
+
+    def get_local_identity() -> dict[str, Any]:
+        nonlocal local_identity_cache
+        if local_identity_cache is None:
+            resolved_repo = repo_dir or Path(__file__).resolve().parents[2]
+            local_identity_cache = collect_local_identity(resolved_repo)
+        return local_identity_cache
 
     next_issues: dict[str, Any] = {}
     next_prs: dict[str, Any] = {}
@@ -377,41 +401,101 @@ def build_live_snapshot(repo: str, state_dir: Path, snapshot_id: str) -> dict[st
         updated_at = item.get("updated_at", "")
         comments_count = int(item.get("comments", 0))
         if not is_pr:
-            sig = dict(prev_issues.get(num) or {})
-            sig.update(
-                {
-                    "updated_at": updated_at,
-                    "comments_count": comments_count,
-                    "title": item.get("title", ""),
-                    "body_sha256": sha256_text(item.get("body") or ""),
-                }
+            prev_sig = prev_issues.get(num)
+            if prev_sig is None:
+                # Concurrent brand-new Issue opened after `check`: never swallow into cursor!
+                continue
+            if prev_sig.get("updated_at") == updated_at and prev_sig.get("comments_count") == comments_count:
+                next_issues[num] = dict(prev_sig)
+                continue
+
+            title_str = item.get("title", "")
+            body_hash = sha256_text(item.get("body") or "")
+            prev_title = prev_sig.get("title", "")
+            prev_body_hash = prev_sig.get("body_sha256")
+            title_unchanged = prev_title == title_str
+            body_unchanged = (prev_body_hash is None) or (prev_body_hash == body_hash)
+            prev_count = int(prev_sig.get("comments_count", 0))
+            if not (title_unchanged and body_unchanged and comments_count > prev_count):
+                # Title/body edited or unexpected mutation concurrently: keep prior signature so next check sees it.
+                next_issues[num] = dict(prev_sig)
+                continue
+
+            try:
+                raw_comments = fetch_recent_issue_comments(repo, num, comments_count, keep_last=10)
+            except Exception:
+                next_issues[num] = dict(prev_sig)
+                continue
+
+            local_id = get_local_identity()
+            last_comment_obj = raw_comments[-1] if raw_comments else None
+            last_comment_id = last_comment_obj.get("id") if last_comment_obj else None
+            last_ext_comment_id = None
+            for rc in reversed(raw_comments):
+                if not is_internal_comment_author(rc, local_id, team_identities):
+                    last_ext_comment_id = rc.get("id")
+                    break
+
+            prev_ext_id = prev_sig.get("last_external_comment_id")
+            latest_is_internal = last_comment_obj is not None and is_internal_comment_author(
+                last_comment_obj, local_id, team_identities
             )
-            next_issues[num] = sig
+            delta_count = comments_count - prev_count
+            if len(raw_comments) >= delta_count and delta_count > 0:
+                all_new_internal = all(
+                    is_internal_comment_author(rc, local_id, team_identities) for rc in raw_comments[-delta_count:]
+                )
+            else:
+                all_new_internal = False
+            no_new_external_comment = (
+                last_ext_comment_id is None
+                or (prev_ext_id is not None and last_ext_comment_id == prev_ext_id)
+                or all_new_internal
+            )
+            if latest_is_internal and no_new_external_comment:
+                sig = dict(prev_sig)
+                sig.update(
+                    {
+                        "updated_at": updated_at,
+                        "comments_count": comments_count,
+                        "title": title_str,
+                        "body_sha256": body_hash,
+                        "last_comment_id": last_comment_id,
+                    }
+                )
+                if last_ext_comment_id is not None:
+                    sig["last_external_comment_id"] = last_ext_comment_id
+                next_issues[num] = sig
+            else:
+                # Concurrent external reply arrived: keep prior signature so next check surfaces it!
+                next_issues[num] = dict(prev_sig)
         else:
             prev_p = prev_prs.get(num)
-            if (
-                prev_p
-                and prev_p.get("updated_at") == updated_at
-                and prev_p.get("comments_count") == comments_count
-            ):
-                next_prs[num] = prev_p
+            if prev_p is not None:
+                # Keep prior PR signature so any concurrent push/comment/review is never swallowed.
+                next_prs[num] = dict(prev_p)
             else:
+                # Only record brand-new silent loop/* Draft PRs created by Loop itself during this run.
                 try:
                     pr_detail = gh_api(f"repos/{repo}/pulls/{num}")
-                    reviews = gh_api_list_paginated(f"repos/{repo}/pulls/{num}/reviews", per_page=100, max_pages=5)
-                    latest_review_id = reviews[-1].get("id") if reviews else None
-                    next_prs[num] = {
-                        "updated_at": updated_at,
-                        "head_sha": (pr_detail.get("head") or {}).get("sha", ""),
-                        "comments_count": comments_count,
-                        "review_comments_count": int(pr_detail.get("review_comments", 0)),
-                        "reviews_count": len(reviews),
-                        "latest_review_id": latest_review_id,
-                        "draft": bool(pr_detail.get("draft", False)),
-                    }
+                    head_ref = (pr_detail.get("head") or {}).get("ref", "")
+                    head_repo = ((pr_detail.get("head") or {}).get("repo") or {}).get("full_name", "")
+                    is_loop_self_pr = head_repo.lower() == repo.lower() and head_ref.startswith("loop/")
+                    review_comments_count = int(pr_detail.get("review_comments", 0))
+                    if is_loop_self_pr and comments_count == 0 and review_comments_count == 0:
+                        reviews = gh_api_list_paginated(f"repos/{repo}/pulls/{num}/reviews", per_page=100, max_pages=5)
+                        if len(reviews) == 0:
+                            next_prs[num] = {
+                                "updated_at": updated_at,
+                                "head_sha": (pr_detail.get("head") or {}).get("sha", ""),
+                                "comments_count": 0,
+                                "review_comments_count": 0,
+                                "reviews_count": 0,
+                                "latest_review_id": None,
+                                "draft": bool(pr_detail.get("draft", False)),
+                            }
                 except Exception:
-                    if prev_p:
-                        next_prs[num] = prev_p
+                    pass
     inbox_sha, _ = parse_manual_inbox(state_dir)
     return {
         "snapshot_id": snapshot_id,
@@ -796,7 +880,7 @@ def run_check(repo: str, state_dir: Path, repo_dir: Path) -> int:
         return 0
 
 
-def run_ack(repo: str, state_dir: Path, refresh: bool, expected_id: str) -> int:
+def run_ack(repo: str, state_dir: Path, refresh: bool, expected_id: str, repo_dir: Path | None = None) -> int:
     with state_lock(state_dir):
         snapshot_path = state_dir / "github-pending-snapshot.json"
         cursor_path = state_dir / "github-cursor.json"
@@ -821,7 +905,13 @@ def run_ack(repo: str, state_dir: Path, refresh: bool, expected_id: str) -> int:
             return 2
 
         if refresh:
-            snapshot = build_live_snapshot(repo, state_dir, snapshot_id=actual_id or uuid.uuid4().hex[:12])
+            snapshot = build_live_snapshot(
+                repo,
+                state_dir,
+                snapshot_id=actual_id or uuid.uuid4().hex[:12],
+                repo_dir=repo_dir,
+                base_snapshot=snapshot,
+            )
             save_json(snapshot_path, snapshot)
 
         cursor = {
@@ -875,7 +965,7 @@ def main() -> int:
     repo_dir = Path(os.path.expanduser(args.repo_dir))
     if args.command == "check":
         return run_check(args.repo, state_dir, repo_dir)
-    return run_ack(args.repo, state_dir, args.refresh, args.snapshot_id)
+    return run_ack(args.repo, state_dir, args.refresh, args.snapshot_id, repo_dir=repo_dir)
 
 
 if __name__ == "__main__":

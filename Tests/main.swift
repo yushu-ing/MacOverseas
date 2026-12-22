@@ -1510,4 +1510,72 @@ test("Pre-release hardening: macOS 15/26 Qwen track isolation, overseas home-ISP
     expect(titles.contains("35/100"), "web analyzer must parse Purity report score: \(titles)")
 }
 
+test("Private Relay TUN/exit/ls.apple.com, ChatGPT PCC/MITM/oaistatic.com, and Shadowrocket sandbox AI prompt guardrails") {
+    let usCloudElig = EligibilitySnapshot(
+        greymatter: nil, americium: nil, foundationModels: nil, siriWithAppIntents: nil, personalQA: nil,
+        countryLocationCodes: [], countryLocationSetter: nil,
+        iCloudCountryCode: "US", appStoreCountryCode: "US", billingCountryCode: "US",
+        deviceLocaleInput: "US", linwoodAvailabilityInput: nil
+    )
+
+    // 1. Private Relay must fail when TUN is off (systemProxyOnly) or Apple exit is CN (Refs #29)
+    let relayNoTUN = makeSnapshot(
+        eligibility: usCloudElig,
+        probes: makeProbes(pepGcc: "US", pepGccDirect: "CN", privateRelay: .ok(detail: "连通"), proxyMode: .systemProxyOnly)
+    )
+    let evRelayNoTUN = ScenarioEvaluator.evaluate(.privateRelay, snapshot: relayNoTUN, probesLoading: false)
+    expect(evRelayNoTUN.readiness != .ready && evRelayNoTUN.steps[1].completed == false, "Private Relay must fail when TUN is off")
+    expect(evRelayNoTUN.steps[1].blockerReason?.contains("TUN") == true, "Private Relay blocker must mention TUN")
+
+    let relayCNExit = makeSnapshot(
+        eligibility: usCloudElig,
+        probes: makeProbes(pepGcc: "CN", privateRelay: .ok(detail: "连通"), proxyMode: .tunActive)
+    )
+    let evRelayCN = ScenarioEvaluator.evaluate(.privateRelay, snapshot: relayCNExit, probesLoading: false)
+    expect(evRelayCN.readiness != .ready && evRelayCN.steps[1].completed == false, "Private Relay must fail when Apple exit pep/gcc is CN")
+
+    // Selecting Private Relay alone must include ls.apple.com in generated rules (Refs #29)
+    for client in ProxyClientKind.allCases {
+        let relayRules = ProxyRuleGenerator.generate(client: client, scenarios: [.privateRelay], proxyGroup: "US-Proxy")
+        expect(relayRules.contains("DOMAIN-SUFFIX,ls.apple.com,US-Proxy"), "Private Relay rules must include ls.apple.com for \(client.rawValue)")
+        expect(relayRules.contains("DOMAIN-SUFFIX,mask-api.icloud.com,US-Proxy"), "Private Relay rules must include mask-api.icloud.com for \(client.rawValue)")
+    }
+
+    // 2. ChatGPT Extension must fail when PCC/apple-relay times out or Apple MITM is active (Refs #27, #22)
+    let gptNoPCC = makeSnapshot(
+        region: .nativeOverseas(code: "LL/A"),
+        eligibility: usCloudElig,
+        probes: makeProbes(pccRelay: .timeout, chatgpt: .ok(detail: "出口 US"), proxyMode: .tunActive)
+    )
+    let evGptNoPCC = ScenarioEvaluator.evaluate(.chatgptExtension, snapshot: gptNoPCC, probesLoading: false)
+    expect(evGptNoPCC.steps[0].completed == false, "ChatGPT Extension must fail step 1 when apple-relay/PCC times out")
+    expect(evGptNoPCC.steps[0].blockerReason?.contains("apple-relay") == true, "ChatGPT blocker must mention apple-relay")
+
+    let gptMITM = makeSnapshot(
+        region: .nativeOverseas(code: "LL/A"),
+        eligibility: usCloudElig,
+        probes: makeProbes(appleMITMDetected: true, appleTLSIssuer: "Test Proxy CA", proxyMode: .tunActive)
+    )
+    let evGptMITM = ScenarioEvaluator.evaluate(.chatgptExtension, snapshot: gptMITM, probesLoading: false)
+    expect(evGptMITM.steps[0].completed == false, "ChatGPT Extension must fail step 1 when Apple MITM is active")
+    expect(evGptMITM.steps[0].blockerReason?.contains("MITM") == true, "ChatGPT blocker must mention MITM")
+
+    // ChatGPT rules must include oaistatic.com for OAuth login UI assets (Refs #22)
+    for client in ProxyClientKind.allCases {
+        let gptRules = ProxyRuleGenerator.generate(client: client, scenarios: [.chatgptExtension], proxyGroup: "US-Proxy")
+        expect(gptRules.contains("DOMAIN-SUFFIX,oaistatic.com,US-Proxy"), "ChatGPT rules must include oaistatic.com for \(client.rawValue)")
+    }
+
+    // 3. AI proxy prompts in zh/ja/en must warn against searching/editing Shadowrocket sandbox container files (Refs #25)
+    let srSnap = makeSnapshot(region: .nativeOverseas(code: "LL/A"), eligibility: usCloudElig, probes: makeProbes(pepGcc: "CN", proxyMode: .systemProxyOnly))
+    for (lang, needle) in [(AppLanguage.zhHans, "沙盒"), (AppLanguage.ja, "サンドボックス"), (AppLanguage.en, "sandboxed")] {
+        AppLanguageManager.withLanguage(lang) {
+            let p1 = CompanionPromptGenerator.aiProxyAutoConfigPrompt(snapshot: srSnap, focusScenario: .appleNews, appVersion: "1.3.3")
+            let p2 = CompanionPromptGenerator.aiDoItAllPrompt(snapshot: srSnap, focusScenario: .appleNews, appVersion: "1.3.3")
+            expect(p1.contains("Shadowrocket") && p1.contains(needle), "aiProxyAutoConfigPrompt must include Shadowrocket sandbox guardrail in \(lang)")
+            expect(p2.contains("Shadowrocket") && p2.contains(needle), "aiDoItAllPrompt must include Shadowrocket sandbox guardrail in \(lang)")
+        }
+    }
+}
+
 print("\(passed) CompanionCore & Swift<->JS parity tests passed.")

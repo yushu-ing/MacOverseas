@@ -620,7 +620,7 @@ struct LaunchpadState {
         default:
             let appLabel = snapshot.detectedProxyAppName.map { L("打开 \($0)", ja: "\($0) を開く", en: "Open \($0)") } ?? L("打开网络设置", ja: "ネットワーク設定を開く", en: "Open Network Settings")
             let summary: String
-            if snapshot.probes.appleMITMDetected && step.id == "ai.step4" {
+            if snapshot.probes.appleMITMDetected && (step.id == "ai.step4" || step.id == "gpt.step1") {
                 summary = L("检测到代理正在解密 Apple 连接（旧版 wloc 残留），请先关闭 Apple MITM 再试。", ja: "プロキシが Apple 通信を復号しています（旧 wloc 残留）。先に Apple MITM をオフにしてください。", en: "Your proxy is decrypting Apple traffic (legacy wloc leftover). Turn off Apple MITM first and retry.")
             } else if snapshot.probes.proxyMode == .systemProxyOnly {
                 summary = L("打开代理软件的「TUN / 增强模式」并选海外节点（Surge 顺便关掉「设为系统代理」）。", ja: "プロキシで「TUN / 拡張モード」をオンにして海外ノードを選択してください（Surge はシステムプロキシをオフ）。", en: "Enable TUN / Enhanced Mode in your proxy app and pick an overseas node (in Surge, also turn off Set as System Proxy).")
@@ -822,9 +822,9 @@ struct LaunchpadState {
                 )
             let needsProcs = active.contains(.appleIntelligence) || active.contains(.chatgptExtension)
             proxyDomainsNote = L(
-                "\n- **代理分流合并一次改完**：自动查找我电脑上运行的 Clash Verge / FlClash / Surge / Shadowrocket 真实配置与真实节点分组名，**先备份原文件**，经我同意后把走海外代理的域名（\(proxyDomains.joined(separator: "、"))\(needsProcs ? " 及 assistantd/Siri/SiriPreferenceExtension 等 AI 进程" : "")）置顶\(directClause)，确认已开启 TUN/增强模式（Surge 只开增强模式、关闭系统代理），彻底关闭旧版 `wloc` 残留的 Apple MITM；Mihomo `fake-ip-filter` 请用 `+.` 前缀。",
-                ja: "\n- **プロキシ設定を一括最適化**：動作中の Clash Verge / FlClash / Surge / Shadowrocket の実設定とグループ名を調べ、**元ファイルをバックアップ後**、承認を得て海外経由ドメイン（\(proxyDomains.joined(separator: "、"))\(needsProcs ? " および assistantd/Siri/SiriPreferenceExtension 等の AI プロセス" : "")）を先頭へ配置\(directClause)。TUN／拡張モード（Surge はシステムプロキシをオフ）と旧 `wloc` Apple MITM の無効化を確認し、Mihomo `fake-ip-filter` には `+.` プレフィックスを使ってください。",
-                en: "\n- **Optimize proxy rules in one pass**: Locate my active Clash Verge / FlClash / Surge / Shadowrocket config and real proxy group names, **back up the original file first**, and after my approval pin the overseas domains (\(proxyDomains.joined(separator: ", "))\(needsProcs ? " plus AI processes such as assistantd/Siri/SiriPreferenceExtension" : "")) at the top\(directClause). Verify TUN / Enhanced Mode is on (in Surge, turn off System Proxy), disable any legacy `wloc` Apple MITM, and use the `+.` prefix in Mihomo `fake-ip-filter`."
+                "\n- **代理分流合并一次改完**：自动查找我电脑上运行的 Clash Verge / FlClash / Surge 真实配置与真实节点分组名（**若识别到 Mac 版 Shadowrocket/小火箭，它属 iOS 沙盒 App，切勿在终端搜改沙盒容器文件以免白烧额度，改为直接给出干净规则让我在小火箭界面粘贴/导入并检查 `[General]` 的 `bypass-system`/`skip-proxy`**），**先备份原文件**，经我同意后把走海外代理的域名（\(proxyDomains.joined(separator: "、"))\(needsProcs ? " 及 assistantd/Siri/SiriPreferenceExtension 等 AI 进程" : "")）置顶\(directClause)，确认已开启 TUN/增强模式（Surge 只开增强模式、关闭系统代理），彻底关闭旧版 `wloc` 残留的 Apple MITM；Mihomo `fake-ip-filter` 请用 `+.` 前缀。",
+                ja: "\n- **プロキシ設定を一括最適化**：動作中の Clash Verge / FlClash / Surge の実設定とグループ名を調べ（**Mac 版 Shadowrocket は iOS サンドボックスアプリのためターミナルでコンテナ設定を書き換えず、UI 貼り付け用のルール提示と `[General]` の `bypass-system`/`skip-proxy` 確認を案内してください**）、**元ファイルをバックアップ後**、承認を得て海外経由ドメイン（\(proxyDomains.joined(separator: "、"))\(needsProcs ? " および assistantd/Siri/SiriPreferenceExtension 等の AI プロセス" : "")）を先頭へ配置\(directClause)。TUN／拡張モード（Surge はシステムプロキシをオフ）と旧 `wloc` Apple MITM の無効化を確認し、Mihomo `fake-ip-filter` には `+.` プレフィックスを使ってください。",
+                en: "\n- **Optimize proxy rules in one pass**: Locate my active Clash Verge / FlClash / Surge config and real proxy group names (**if Mac Shadowrocket is detected, it is an iOS sandboxed app—do NOT search/edit its container files in Terminal; output clean rule lines for manual import in Shadowrocket UI and check `[General]` `bypass-system`/`skip-proxy`**), **back up the original file first**, and after my approval pin the overseas domains (\(proxyDomains.joined(separator: ", "))\(needsProcs ? " plus AI processes such as assistantd/Siri/SiriPreferenceExtension" : "")) at the top\(directClause). Verify TUN / Enhanced Mode is on (in Surge, turn off System Proxy), disable any legacy `wloc` Apple MITM, and use the `+.` prefix in Mihomo `fake-ip-filter`."
             )
         }
 
@@ -908,6 +908,13 @@ struct LaunchpadState {
                 en: "On macOS 27.3+ China, confirm first: if I only want Any AI for Siri, use the in-app Zero-SIP bridge instead of disabling SIP. "
             )
             : ""
+        let shadowrocketReminder = s.detectedProxyAppName == "Shadowrocket"
+            ? L(
+                "Mac 版 Shadowrocket 属 iOS 沙盒 App，切勿在终端搜改沙盒容器配置，直接给干净规则由我在 App 界面导入；",
+                ja: "Mac 版 Shadowrocket は iOS サンドボックスのためコンテナ編集せず UI 貼り付け用ルールを提示してください。",
+                en: "Mac Shadowrocket is an iOS sandboxed app—do NOT edit its container files in Terminal; give clean rules for UI import. "
+            )
+            : ""
         return L(
             """
             帮我在这台 Mac 上搞定「\(names)」（跳过已完成项，改前先备份并征得我同意，严禁删 /var/db/mac-location-preferences-probe/）：
@@ -917,7 +924,7 @@ struct LaunchpadState {
             - 机型/区码：\(s.hardwareModel) | \(s.regionClass.shortBadge) | SIP kext放行=\(s.sip.kextSigningDisabled) | RegionSpoof=\(s.hasRegionSpoofKext) | AMFI绕过=\(s.amfiBypassDetected)
             - 网络：\(p.proxyMode.shortLabel) | 客户端=\(s.detectedProxyAppName ?? "未知") | pep/gcc=\(p.pepGcc ?? "fail") | MITM=\(p.appleMITMDetected) | Siri=\(p.siri.reportCode) | PCC=\(p.pccRelay.reportCode) | ChatGPT=\(p.chatgpt.reportCode) | 模型CDN=\(p.appleCDN.status.shortText)
             - 地区/定位：AppleLocale=\(s.localeIdentifier) | countryd=\(comb)(\(s.countrydLocked ? "锁" : "未锁")) | 地图源=\(s.tileGroupStatus.label)
-            - 说明：\(bridgeReminder)Mac解锁助手已内置定位引擎与国行 enableMacosAI 解锁；如需改代理请先查真实配置与分组名再置顶规则，每步用大白话告诉我点哪里。
+            - 说明：\(bridgeReminder)\(shadowrocketReminder)Mac解锁助手已内置定位引擎与国行 enableMacosAI 解锁；如需改代理请先查真实配置与分组名再置顶规则，每步用大白话告诉我点哪里。
             """,
             ja: """
             この Mac で「\(names)」を設定したいです（完了項目はスキップ、変更前にバックアップと承認必須、/var/db/mac-location-preferences-probe/ は削除厳禁）：
@@ -927,7 +934,7 @@ struct LaunchpadState {
             - 機種/地域：\(s.hardwareModel) | \(s.regionClass.shortBadge) | SIP kext許可=\(s.sip.kextSigningDisabled) | RegionSpoof=\(s.hasRegionSpoofKext) | AMFI回避=\(s.amfiBypassDetected)
             - 回線：\(p.proxyMode.shortLabel) | クライアント=\(s.detectedProxyAppName ?? "不明") | pep/gcc=\(p.pepGcc ?? "fail") | MITM=\(p.appleMITMDetected) | Siri=\(p.siri.reportCode) | PCC=\(p.pccRelay.reportCode) | ChatGPT=\(p.chatgpt.reportCode) | CDN=\(p.appleCDN.status.shortText)
             - 地域/位置：AppleLocale=\(s.localeIdentifier) | countryd=\(comb)(\(s.countrydLocked ? "ロック済" : "未ロック")) | マップ=\(s.tileGroupStatus.label)
-            - 補足：\(bridgeReminder)MacOverseas は位置エンジンと enableMacosAI を内蔵しています。プロキシ編集時は実設定とグループ名を確認し、手順は短い日本語で案内してください。
+            - 補足：\(bridgeReminder)\(shadowrocketReminder)MacOverseas は位置エンジンと enableMacosAI を内蔵しています。プロキシ編集時は実設定とグループ名を確認し、手順は短い日本語で案内してください。
             """,
             en: """
             Help me set up "\(names)" on this Mac (skip completed items, back up and ask approval before changes, never delete /var/db/mac-location-preferences-probe/):
@@ -937,7 +944,7 @@ struct LaunchpadState {
             - Model/Region: \(s.hardwareModel) | \(s.regionClass.shortBadge) | SIP kextAllowed=\(s.sip.kextSigningDisabled) | RegionSpoof=\(s.hasRegionSpoofKext) | AMFIBypass=\(s.amfiBypassDetected)
             - Network: \(p.proxyMode.shortLabel) | Client=\(s.detectedProxyAppName ?? "unknown") | pep/gcc=\(p.pepGcc ?? "fail") | MITM=\(p.appleMITMDetected) | Siri=\(p.siri.reportCode) | PCC=\(p.pccRelay.reportCode) | ChatGPT=\(p.chatgpt.reportCode) | CDN=\(p.appleCDN.status.shortText)
             - Locale/Location: \(s.localeIdentifier) | countryd=\(comb)(\(s.countrydLocked ? "locked" : "unlocked")) | Maps=\(s.tileGroupStatus.label)
-            - Note: \(bridgeReminder)MacOverseas bundles a built-in location engine and enableMacosAI. Check actual proxy configs and group names before pinning rules, and guide me in plain English one step at a time.
+            - Note: \(bridgeReminder)\(shadowrocketReminder)MacOverseas bundles a built-in location engine and enableMacosAI. Check actual proxy configs and group names before pinning rules, and guide me in plain English one step at a time.
             """
         )
     }

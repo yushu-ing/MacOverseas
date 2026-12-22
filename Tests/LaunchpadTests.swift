@@ -571,8 +571,10 @@ import QuartzCore
         // #21: a ready Mac defaults straight to the first relevant feature (never a disabled item or implicit full export).
         let proxyFeatures = ScenarioID.launchpadTiles.filter(\.needsProxyRules)
         precondition(LaunchpadState(snapshot: readySnap, manualConfirmed: []).pendingProxyScenarios.isEmpty)
+        let mapsOnly = makeSnapshot(region: overseas, probes: makeProbes(mapsTile: .timeout))
+        precondition(LaunchpadState(snapshot: mapsOnly, manualConfirmed: ["gpt.step2"]).pendingProxyScenarios == [.intlMaps])
         let pccOnly = makeSnapshot(region: overseas, probes: makeProbes(pccRelay: .timeout))
-        precondition(LaunchpadState(snapshot: pccOnly, manualConfirmed: ["gpt.step2"]).pendingProxyScenarios == [.appleIntelligence])
+        precondition(LaunchpadState(snapshot: pccOnly, manualConfirmed: ["gpt.step2"]).pendingProxyScenarios == [.appleIntelligence, .chatgptExtension])
         app.showProxyRules()
         let ruleBody = app.overlay!.body
         let pickers = collectSubviews(of: NSPopUpButton.self, inside: ruleBody)
@@ -605,13 +607,18 @@ import QuartzCore
         precondition(code.string == ProxyRuleGenerator.generate(client: .routerTransparent, scenarios: ScenarioID.allCases))
         click("关闭")
         // Pending proxy steps -> item 0 is "当前代理待办" and selected by default
-        app.apply(snapshot: pccOnly, confirmed: ["gpt.step2"])
+        app.apply(snapshot: mapsOnly, confirmed: ["gpt.step2"])
         app.showProxyRules()
         let pendingBody = app.overlay!.body
         let pendingScope = collectSubviews(of: NSPopUpButton.self, inside: pendingBody).first { $0.itemTitles.contains("全部规则") }!
         precondition(pendingScope.itemTitles.count == proxyFeatures.count + 2 && pendingScope.titleOfSelectedItem == "当前代理待办")
         let pendingText = collectSubviews(of: NSTextView.self, inside: pendingBody).first!.string
-        precondition(pendingText == ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.appleIntelligence]))
+        precondition(pendingText == ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.intlMaps]))
+        click("关闭")
+        app.apply(snapshot: pccOnly, confirmed: ["gpt.step2"])
+        app.showProxyRules()
+        let pccPendingText = collectSubviews(of: NSTextView.self, inside: app.overlay!.body).first!.string
+        precondition(pccPendingText == ProxyRuleGenerator.generate(client: .clashYAML, scenarios: [.appleIntelligence, .chatgptExtension]))
         click("关闭")
         // Intel Mac with no pending proxy steps defaults directly to Apple News (first Intel-supported feature)
         let intelReadySnap = SystemEnvironmentSnapshot(
@@ -1823,6 +1830,31 @@ import QuartzCore
         click("EN")
         rootView.layoutSubtreeIfNeeded()
         precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac解锁助手")
+
+        // Issues #25/#27: multi-scenario & compact Shadowrocket AI handoff guardrail (zh/ja/en) + ChatGPT MITM nextAction
+        let srMultiSnap = SystemEnvironmentSnapshot(
+            hardwareModel: "Mac15,9", architecture: "Apple Silicon (arm64)", isAppleSilicon: true,
+            osVersionString: "Version 15.4", regionClass: .nativeOverseas(code: "LL/A"),
+            sip: SIPStatusInfo(rawSummary: "Enabled", isEnabled: true, isCustom: false, kextSigningDisabled: false),
+            hasRegionSpoofKext: false, amfiBypassDetected: false, macGPS: nil,
+            detectedProxyClient: .surgeSGModule, detectedProxyAppName: "Shadowrocket", detectedProxyAppPath: nil,
+            primaryLanguage: "zh-Hans-US", localeIdentifier: "zh-Hans_US", systemRegionCode: "US",
+            countrydPresent: true, countrydLocked: true, countrydCombined: ["US"], countrydWiFi: ["CN"], countrydGeoIP: ["US"],
+            geoServicesCountryCode: "US", tileGroupStatus: .international,
+            eligibility: readySnap.eligibility,
+            probes: makeProbes(pepGcc: "CN", appleMITMDetected: true, appleTLSIssuer: "Proxy CA", proxyMode: .systemProxyOnly)
+        )
+        for (lang, needle) in [(AppLanguage.zhHans, "沙盒"), (AppLanguage.ja, "サンドボックス"), (AppLanguage.en, "sandboxed")] {
+            AppLanguageManager.withLanguage(lang) {
+                let srState = LaunchpadState(snapshot: srMultiSnap, manualConfirmed: [])
+                let srBatchPrompt = srState.buildAIHandoff(for: nil) ?? ""
+                let srCompactPrompt = srState.buildCompactAIHandoff(for: nil)
+                precondition(srBatchPrompt.contains("Shadowrocket") && srBatchPrompt.contains(needle), "multi-scenario AI handoff must include Shadowrocket sandbox guardrail in \(lang)")
+                precondition(srCompactPrompt.contains("Shadowrocket") && srCompactPrompt.contains(needle), "compact AI handoff must include Shadowrocket sandbox guardrail in \(lang)")
+                let gptStep1 = srState.remainingSteps(for: .chatgptExtension).first { $0.id == "gpt.step1" }!
+                precondition(srState.nextAction(for: gptStep1).summary.contains("MITM"), "gpt.step1 nextAction must surface Apple MITM in \(lang)")
+            }
+        }
 
         print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, trilingual (zh/ja/en) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge) + header recovery UI tests passed.")
         print("PASS: centered transforms, loading states, immediate result visibility, modal replacement and synchronous hit testing.")
