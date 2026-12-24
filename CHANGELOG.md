@@ -5,7 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
-- **精简三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 营销字样，让手机与桌面首屏直接聚焦标题、核心定位、4 枚精简徽章与圣诞下载主按钮，并同步修正 `README.ja.md` 语言切换路径说明。
+- **精简并聚焦三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 字样，同时在首屏精炼展示全部 8 大核心解锁功能与免密码只读/芯片边界说明，并同步修正 `README.ja.md` 语言切换路径说明。
 
 ### 修改内容
 - `README.md`、`README.ja.md`、`README.en.md`：精简顶部 Hero 文案与徽章栏。

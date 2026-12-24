@@ -8,8 +8,10 @@
   <a href="README.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <b>English</b>
 </p>
 
-**Native macOS cross-region Apple ecosystem diagnostics & unlock launchpad.**  
-<sub>Password-free read-only check · Built-in location &amp; region engine (Apple Intelligence / Any AI for Siri require Apple Silicon)</sub>
+**Native macOS cross-region Apple ecosystem diagnostics & unlock launchpad.**
+
+Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any AI for Siri** · **Apple News** · **Global Maps** · **Spotlight &amp; Weather** · **iCloud+ Private Relay** · **TV+**  
+<sub>Password-free read-only check on launch · Built-in location &amp; region engine · AI features require Apple Silicon (Intel supports the other 5 SIP-free features)</sub>
 
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />

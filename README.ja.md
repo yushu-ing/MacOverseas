@@ -8,8 +8,10 @@
   <a href="README.md">简体中文</a> · <b>日本語</b> · <a href="README.en.md">English</a>
 </p>
 
-**Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー**  
-<sub>パスワード不要の読み取り専用診断 · 位置・地域コード解除内蔵（Apple Intelligence / Siri 任意モデルは Apple シリコン限定）</sub>
+**Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー**
+
+**Apple Intelligence** · **ChatGPT 拡張** · **Siri で任意モデル** · **Apple News** · **海外版マップ** · **Spotlight / 天気** · **iCloud+ プライベートリレー** · **TV+** に対応  
+<sub>起動時はパスワード不要の読み取り専用診断 · 位置・地域コード解除内蔵 · AI 系 3 機能は Apple シリコン限定（Intel は SIP 不要の他 5 機能対応）</sub>
 
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />

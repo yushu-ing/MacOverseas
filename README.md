@@ -8,8 +8,10 @@
   <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.en.md">English</a>
 </p>
 
-**原生 macOS 跨区 Apple 生态体检与解锁启动台**  
-<sub>免密码只读体检 · 一键跨区定位与区码解锁（Apple 智能 / Siri 任意模型仅限 M 系列芯片）</sub>
+**原生 macOS 跨区 Apple 生态体检与解锁启动台**
+
+一键解锁 **Apple 智能** · **ChatGPT 扩展** · **Siri 接任意模型** · **Apple News** · **国际版地图** · **聚焦与天气** · **iCloud+ 私密代理** · **TV+**  
+<sub>开机免密码只读体检 · 内置跨区定位与区码解锁 · AI 相关 3 项仅支持 Apple Silicon（M 系列），Intel 支持其余 5 项免 SIP 功能</sub>
 
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
