@@ -10,6 +10,19 @@
 
 ---
 
+## 已升规永久门禁（Promoted）
+
+### L-002 · 首页顶栏胶囊严禁跨语种固定宽度，须自适应测量并覆盖三语/多 Locale 零截断与老窗体迁移
+- **category**: `ui-layout`
+- **status**: `promoted`
+- **occurrences**: `["2026-12-16", "2026-12-18", "2026-12-24"]`（3/3，已升规至 `AGENTS.md` §7 `P-001`）
+- **根因**：
+  - `2026-12-16` / `2026-12-18`：顶栏新增「问题反馈」「中/日」等液态玻璃胶囊后沿用旧窗体宽度，导致红绿灯与多枚胶囊拥挤或文本截断，且老用户已持久化的 `window frame` 未迁移仍会继续截断；
+  - `2026-12-24`（CI Run `#51544417103` → PR #38 `d79f819`）：将「关于作者」提至首页顶栏并收回 `700×396` 时（`d0ce5d6` / `ded20f8`），沿用跨三语固定宽度（`feedbackButton=90pt`、`starButton=102pt`），导致中文开发机通过但在英文 `macos-26` CI 系统字体回退度量下出现 `1–3px` 溢出截断，且 Swift `-O` 下标准库 `precondition` 静默触发 `SIGTRAP (exit 133)` 掩盖具体断言。
+- **防线**：已触发三振升规，永久写入 [`AGENTS.md`](../AGENTS.md) §7「已升规永久门禁（`P-001`）」：顶栏一律走实时测量自适应布局（`layoutTopbarPills()`）并核验 `700×396` 与老用户窗体迁移；`Tests/LaunchpadTests.swift` 保持 `-O` 友好诊断 `precondition` 并在三语 + `zh-Hans`/`en`/`ja` 系统 Locale 下执行严格 `textW <= availW` 零截断断言。
+
+---
+
 ## 活跃观察条目（Watching）
 
 ### L-001 · 图标生成禁止直接依赖 CoreGraphics 解析带滤镜 SVG
@@ -18,13 +31,6 @@
 - **occurrences**: `["2026-12-16"]`（1/3）
 - **根因**：包含 `feGaussianBlur` 等复杂滤镜的 SVG 在 CoreGraphics / `NSImage` 下无法可靠还原，容易产出糊图或透明通道异常。
 - **防线**：仓库同时保留矢量源文件 `Tools/AppIcon.svg` 与 1024×1024 主栅格 `Tools/AppIcon-1024.png`；`Tools/make-icon.swift` 只从主 PNG 派生 iconset，生成后需用 `iconutil` 解包核验 10 个尺寸透明通道。
-
-### L-002 · 顶栏新增胶囊必须同步检查主窗体最小宽度与老用户窗体尺寸迁移
-- **category**: `ui-layout`
-- **status**: `watching`
-- **occurrences**: `["2026-12-16", "2026-12-18"]`（2/3）
-- **根因**：顶栏增加「问题反馈」与「中/日」液态玻璃胶囊后，沿用旧窗口宽度会导致红绿灯与多枚胶囊拥挤或文本截断；仅改默认尺寸还不够，老用户已持久化的 window frame 也会继续截断。
-- **防线**：凡改动顶栏控件数量或文案长度，必须核验最小窗体宽度（当前 `700×396`）并在启动迁移逻辑中纠正老用户已存窗体尺寸，同时在 `LaunchpadTests` 覆盖双语全胶囊像素宽度零截断断言。
 
 ### L-003 · 发版前后必须核验 README 下载链接、下载按钮图、Info.plist 版本与 Release 3 份附件一致性
 - **category**: `release-consistency`

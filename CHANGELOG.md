@@ -9,8 +9,10 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 在「Apple 智能」版本对比弹窗、步骤卡片（`ai.step1` / `gpt.step0`）、恢复模式 3 步引导及「Siri 使用任何模型」`27.3.1+` 受限/待清理弹窗中，明确标示 `macOS 27.3.1+` 本地 CA 千问桥接已失效且**单纯关闭 SIP 也无法恢复**，并直通内置 **半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof`** 海外版 Apple 智能与原生 ChatGPT 解决方案；
   - 清理代码、三语 README 与网页指南中残留的 `macOS 27.3+` 千问桥接措辞，统一收紧为 `macOS 27.3 (26C62)` 限定（含英文瓷砖 `.bridgeOSOnly` 修正为 `27.3 Only`），同步补齐三语 README「系统更新后会失效吗」FAQ 与网页诊断器（`docs/engine.js`）半关 SIP 建议。
 - **精简并聚焦三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 字样，同时在首屏精炼展示全部 8 大核心解锁功能与免密码只读/芯片边界说明，并同步修正 `README.ja.md` 语言切换路径说明。
+- **错题本三振升规 `L-002` → `AGENTS.md` 永久门禁 `P-001`（Loop 3）**：复盘 `2026-12-24` 顶栏新增「关于作者」胶囊收回 `700×396` 窗体时因跨语种固定宽度导致英文 `macos-26` CI `ui-tests` 截断崩溃（Run `#51544417103` → PR #38 `d79f819`），确认 `L-002` 已达 `3/3` 个不同日期（`2026-12-16` / `2026-12-18` / `2026-12-24`），按三振升规机制将其升级写入 `AGENTS.md` §7 永久门禁并标记 `.agent/LESSONS.md` 为 `promoted`。
 
 ### 修改内容
+- `AGENTS.md`、`.agent/LESSONS.md`：将 `L-002` 升规写入 `AGENTS.md` §7「已升规永久门禁（`P-001`）」，覆盖自适应测量布局 `layoutTopbarPills()`、三语 + 多系统 Locale 严格零截断校验与 `-O` 友好诊断 `precondition`，并将 `.agent/LESSONS.md` 对应条目标记为 `status: promoted`（`3/3`）。
 - `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`、`Sources/main.swift`：更新 `27.3.1+` 体检说明、版本对比卡、步骤指引、受限弹窗与恢复模式标题/说明，凸显半关 SIP（`--without kext`）海外版方案与「单纯关 SIP 无法恢复千问桥接」，修正英文 `.bridgeOSOnly` 标签为 `27.3 Only`。
 - `README.md`、`README.ja.md`、`README.en.md`、`docs/index.html`、`docs/llms.txt`、`docs/engine.js`：统一将千问桥接版本标注收紧为 `27.3 (26C62)`，补充 `27.3.1+` 半关 SIP 海外版方案与关 SIP 边界说明；精简顶部 Hero 文案与徽章栏。
 - `Tests/main.swift`、`Tests/LaunchpadTests.swift`：补充 `27.3.1+` 半关 SIP 引导、关 SIP 边界与英文 `27.3 Only` 回归单测。
