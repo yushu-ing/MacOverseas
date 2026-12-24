@@ -8,18 +8,13 @@
   <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.en.md">English</a>
 </p>
 
-**原生 macOS 跨区 Apple 生态体检与解锁启动台。**  
-<sub>Native macOS unlock tool to diagnose &amp; **unlock** Apple Intelligence, ChatGPT Extension, Siri Any-Model Bridge, Apple News, Global Maps &amp; iCloud+ Private Relay.</sub>
-
-开机免密码只读体检 · 内置跨区定位与硬件区码解锁 · 原生 Liquid Glass 质感 · 支持简体中文 / 日本語 / English  
-支持 Apple Silicon（M 系列）与 Intel 芯片 · 需 macOS 13 及以上（macOS 26+ 自动启用液态玻璃）  
-<sub>※ <b>Siri AI / Apple 智能</b>、<b>ChatGPT 扩展</b>与 <b>Siri 使用任何模型</b>受苹果硬件限制仅支持 <b>Apple Silicon（M 系列）</b>，Intel 芯片无法解锁，仅支持 Apple News / 国际版地图等其余 5 项免 SIP 外区功能。</sub>
+**原生 macOS 跨区 Apple 生态体检与解锁启动台**  
+<sub>免密码只读体检 · 一键跨区定位与区码解锁（Apple 智能 / Siri 任意模型仅限 M 系列芯片）</sub>
 
 <p>
-  <img src="https://img.shields.io/badge/macOS-13%2B%20%7C%20Liquid%20Glass%2026%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
+  <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
   <img src="https://img.shields.io/badge/Version-v1.4.3-EA580C?style=flat-square" alt="Version v1.4.3" />
-  <img src="https://img.shields.io/badge/Languages-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20English-7C3AED?style=flat-square" alt="Languages 简体中文 | 日本語 | English" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 

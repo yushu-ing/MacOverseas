@@ -8,18 +8,13 @@
   <a href="README.md">简体中文</a> · <b>日本語</b> · <a href="README.en.md">English</a>
 </p>
 
-**Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー。**  
-<sub>Native macOS unlock tool to diagnose &amp; **unlock** Apple Intelligence, ChatGPT Extension, Siri Any-Model Bridge, Apple News, Global Maps &amp; iCloud+ Private Relay.</sub>
-
-起動時はパスワード不要の読み取り専用診断 · クロスリージョン位置・地域コード解除エンジン内蔵 · ネイティブ Liquid Glass UI · 简体中文 / 日本語 / English 対応  
-Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降対応（macOS 26 以降は Liquid Glass を自動有効化）  
-<sub>※ <b>Siri AI / Apple Intelligence</b>、<b>ChatGPT 拡張機能</b>および <b>Siri で任意モデル</b>は Apple のハードウェア要件により <b>Apple シリコン（M シリーズ）限定</b>です。Intel Mac では有効化できず、Apple News・海外版マップ等の SIP 不要なその他 5 機能のみ対応します。</sub>
+**Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー**  
+<sub>パスワード不要の読み取り専用診断 · 位置・地域コード解除内蔵（Apple Intelligence / Siri 任意モデルは Apple シリコン限定）</sub>
 
 <p>
-  <img src="https://img.shields.io/badge/macOS-13%2B%20%7C%20Liquid%20Glass%2026%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
+  <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
   <img src="https://img.shields.io/badge/Version-v1.4.3-EA580C?style=flat-square" alt="Version v1.4.3" />
-  <img src="https://img.shields.io/badge/Languages-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20English-7C3AED?style=flat-square" alt="Languages 简体中文 | 日本語 | English" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -113,7 +108,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 1. 上部の青いボタンから最新版の `MacOverseas-1.4.3-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac解锁助手.app`** を「アプリケーション」へドラッグします。
 2. 上部の Gatekeeper 案内に従って起動すると、**パスワード不要で自動的に読み取り専用診断を実行**し、端末の地域コード（中国本土版 `CH/A` / 偽装済み / 海外版）、OS 要件、ネットワーク清浄度、8 機能の準備状況を一目で表示します。
-3. **言語切り替え（日本語 / English / 简体中文）**：macOS のシステム言語へ自動追従します（非中国語・非日本語環境では English を既定表示）。ツールバー右上の言語カプセル（**`日本語` / `EN` / `中文`**）を**左クリックするだけ**で再起動不要で即座に切り替えられます（右クリック、または **「その他 (`…`)」／メニューバー「操作」** から「システムに従う」へ戻すことも可能です）。
+3. **言語切り替え（日本語 / English / 简体中文）**：macOS のシステム言語へ自動追従します（非中国語・非日本語環境では English を既定表示）。右上の **「その他 (`…`)」→「表示言語 / 语言」**（またはメニューバー **「操作」→「表示言語 / 语言」**）から再起動不要で即座に切り替えたり「システムに従う」へ戻したりできます。
 4. **Apple News / 海外版マップ / Spotlight & 天気のみを有効化**：**SIP 無効化不要**。該当タイルをクリックしてワンクリック海外位置設定を実行するだけです。
 5. **中国本土版 `CH/A` で Apple Intelligence / ChatGPT 拡張を有効化（Apple シリコン M シリーズ限定・Intel 不可）**：「Apple Intelligence」タイルを開き、内蔵の 3 ステップリカバリガイドでサードパーティ製カーネル拡張のみを許可（`csrutil enable --without kext`・SIP 全無効化ではない）してからアプリ内の **「地域コード解除をインストール」** を実行します。プロキシ設定が分かりにくい場合は、いつでも `⇧⌘P` の **「AI におまかせ」** で匿名化診断を PC 上の AI アシスタントへ渡して自動化できます。
 

@@ -8,17 +8,13 @@
   <a href="README.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <b>English</b>
 </p>
 
-**Native macOS cross-region Apple ecosystem diagnostics & unlock launchpad.**
-
-Read-only & password-free on launch · Built-in location & region engine · Native Liquid Glass UI · 简体中文 / 日本語 / English  
-Universal 2 (Apple Silicon & Intel) · Requires macOS 13+ (Liquid Glass enabled automatically on macOS 26+)  
-<sub>※ <b>Apple Intelligence / Siri AI</b>, <b>ChatGPT Extension</b>, and <b>Any AI for Siri</b> require <b>Apple Silicon (M-series)</b> due to Apple's hardware restrictions. Intel Macs support the other 5 SIP-free cross-region features plus one-click Restore.</sub>
+**Native macOS cross-region Apple ecosystem diagnostics & unlock launchpad.**  
+<sub>Password-free read-only check · Built-in location &amp; region engine (Apple Intelligence / Any AI for Siri require Apple Silicon)</sub>
 
 <p>
-  <img src="https://img.shields.io/badge/macOS-13%2B%20%7C%20Liquid%20Glass%2026%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
+  <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
   <img src="https://img.shields.io/badge/Version-v1.4.3-EA580C?style=flat-square" alt="Version v1.4.3" />
-  <img src="https://img.shields.io/badge/Languages-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20English-7C3AED?style=flat-square" alt="Languages 简体中文 | 日本語 | English" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 

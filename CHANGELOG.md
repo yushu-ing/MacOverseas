@@ -2,6 +2,19 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+
+### 更新内容
+- **精简三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 营销字样，让手机与桌面首屏直接聚焦标题、核心定位、4 枚精简徽章与圣诞下载主按钮，并同步修正 `README.ja.md` 语言切换路径说明。
+
+### 修改内容
+- `README.md`、`README.ja.md`、`README.en.md`：精简顶部 Hero 文案与徽章栏。
+
+### 验证方式
+- 运行 `python3 Tools/loop/audit_repo.py --ci` 核验三语 README 版本一致性与资源链接完整。
+
+---
+
 ## [1.4.3] - 2026-12-24
 ### 更新内容
 - **修复顶栏胶囊在多语言 / macOS 26 字体度量下的截断与 CI 单测崩溃**：首页顶栏 6 枚胶囊升级为按当前语言实时测量字体与 SF Symbol 宽度的自适应布局（`layoutTopbarPills()`，保持 `700×396` 主窗体不变），彻底消除「问题反馈」与日文「Starで応援」在非中文系统 / macOS 26 下的 1–3px 溢出截断，并让 `ui-tests` 在 `-O` 模式下打印精准失败行号与原因。
