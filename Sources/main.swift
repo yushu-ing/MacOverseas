@@ -447,8 +447,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             LaunchActionButton(L("更多", ja: "その他", en: "More"), symbol: "ellipsis", iconOnly: true) { [weak self] sender in
                 self?.showMoreMenu(sender)
             },
-            656, 8, 32, 29
+            659, 8, 29, 29
         )
+        layoutTopbarPills()
         heading = grid.addText(L("你要解锁什么？", ja: "何を有効にしますか？", en: "What to unlock?"), 28, 46, 440, 34, size: 23, weight: .bold, alignment: .left)
         statusBadge = GlassBadgePill(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, fontSize: 10.5)
         grid.place(statusBadge, 28, 80, 110, 20)
@@ -591,6 +592,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         moreButton?.setAccessibilityLabel(L("更多", ja: "その他", en: "More"))
         moreButton?.toolTip = L("更多", ja: "その他", en: "More")
+        layoutTopbarPills()
         recoveryButton?.updateAppearance(title: L("安全回退", ja: "安全な復元", en: "Restore"))
         recoveryButton?.toolTip = L(
             "安全回退与系统升级准备：一键恢复定位与国家码、还原地区、清理千问桥接或卸载区码扩展 (⌘0)",
@@ -871,6 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             symbol: clean.grade.symbolName,
             symbolTint: cleanlinessTint(for: clean.grade)
         )
+        layoutTopbarPills()
         cleanlinessButton.isEnabled = (overlay == nil)
         if wasLoading, let layer = cleanlinessButton.layer {
             GlassMotion.spring(layer, from: GlassMotion.centered(layer, scale: 0.97, offsetY: 3))
@@ -903,6 +906,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func openRecoveryCard() {
         guard !checking, !busyOperation, let state else { NSSound.beep(); return }
         showRecoveryCard(state.snapshot)
+    }
+
+    private func layoutTopbarPills() {
+        guard let macGPSButton, let cleanlinessButton, let feedbackButton, let starButton, let aboutButton, let moreButton else { return }
+        let minLeft: CGFloat = 84
+        let rightEdge: CGFloat = 688
+        let gap: CGFloat = 4
+        let moreW: CGFloat = 29
+        let pillH: CGFloat = 29
+        let pillY: CGFloat = 8
+
+        let cleanlinessCandidates: [String] = {
+            switch AppLanguageManager.current {
+            case .zhHans: return ["纯净度 100 · 极纯净", "纯净度 25 · 风险高", "纯净度 25 · 高风险", "网络体检中…", "网络未检测"]
+            case .ja: return ["清浄度 100 · 優秀", "清浄度 25 · 危険", "回線診断中…", "回線未診断"]
+            case .en: return ["Purity 100 · Good", "Purity 100 · Pure", "Purity 25 · Risk", "Checking Net…", "Net Unchecked"]
+            }
+        }()
+
+        func minWidth(for button: LaunchActionButton, candidates: [String], minIconW: CGFloat = 0) -> CGFloat {
+            let font = button.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
+            let maxTextW = candidates.reduce(CGFloat(0)) { best, label in
+                max(best, ceil((label as NSString).size(withAttributes: [.font: font]).width))
+            }
+            let iconW = max(minIconW, ceil(button.image?.size.width ?? 0))
+            // Matches LaunchActionButton.draw(_:) horizontalPad * 2 (20) + icon-title gap (5) + 1pt safety breathing
+            return maxTextW + iconW + 26
+        }
+
+        let pills: [(LaunchActionButton, CGFloat)] = [
+            (macGPSButton, minWidth(for: macGPSButton, candidates: [macGPSButton.title])),
+            (cleanlinessButton, minWidth(for: cleanlinessButton, candidates: cleanlinessCandidates + [cleanlinessButton.title], minIconW: 16)),
+            (feedbackButton, minWidth(for: feedbackButton, candidates: [feedbackButton.title])),
+            (starButton, minWidth(for: starButton, candidates: [starButton.title])),
+            (aboutButton, minWidth(for: aboutButton, candidates: [aboutButton.title])),
+        ]
+
+        let totalMinW = pills.reduce(CGFloat(0)) { $0 + $1.1 } + moreW + gap * CGFloat(pills.count)
+        let slack = max(0, (rightEdge - minLeft) - totalMinW)
+        let extraPerPill = min(6, floor(slack / CGFloat(pills.count)))
+        let widths = pills.map { $0.1 + extraPerPill }
+        let usedW = widths.reduce(0, +) + moreW + gap * CGFloat(pills.count)
+        var x = max(minLeft, rightEdge - usedW)
+
+        for (index, item) in pills.enumerated() {
+            let w = widths[index]
+            item.0.frame = NSRect(x: x, y: pillY, width: w, height: pillH)
+            x += w + gap
+        }
+        moreButton.frame = NSRect(x: x, y: pillY, width: moreW, height: pillH)
     }
 
     private func layoutHeaderActions(hasPending: Bool) {

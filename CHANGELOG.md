@@ -2,16 +2,23 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
-
+## [1.4.3] - 2026-12-24
 ### 更新内容
+- **修复顶栏胶囊在多语言 / macOS 26 字体度量下的截断与 CI 单测崩溃**：首页顶栏 6 枚胶囊升级为按当前语言实时测量字体与 SF Symbol 宽度的自适应布局（`layoutTopbarPills()`，保持 `700×396` 主窗体不变），彻底消除「问题反馈」与日文「Starで応援」在非中文系统 / macOS 26 下的 1–3px 溢出截断，并让 `ui-tests` 在 `-O` 模式下打印精准失败行号与原因。
 - **更新「关于作者」橘皮阿一头像跳转链接**：点击橘皮阿一头像改为直接跳转至 X 主页 [`https://x.com/sanvalleys`](https://x.com/sanvalleys)（同步更新三语悬停提示与辅助功能标签）。
+- **GitHub 项目主页圣诞限定装饰**：为中/日/英三语「下载最新版本」液态玻璃按钮新增圣诞帽、冬青叶红果、顶部积雪与玻璃雪花星光点缀（`Tools/make-download-btn.swift`，保留 `--classic` 一键切回日常版），并在三语 README 顶部加入深浅色自适应圣诞祝福胶囊。
 
 ### 修改内容
+- `Sources/main.swift`：新增 `layoutTopbarPills()` 在启动、热切语言与更新纯净度胶囊时按实时字体与图标宽度均衡分配顶栏宽度（`moreButton` 同步精调为 `29×29` 正圆）。
+- `Tests/LaunchpadTests.swift`：补充 `-O` 友好的诊断 `precondition` 辅助函数避免静默 `Trace/BPT trap: 5`，收紧中/日/英三语顶栏与纯净度最宽文案的严格零截断断言。
 - `Sources/CompanionCore.swift`、`Sources/main.swift`、`Tests/LaunchpadTests.swift`：将 `chuupiGitHubURL` 替换为 `chuupiXProfileURL`（`https://x.com/sanvalleys`），更新头像文案与点击跳转回归单测。
+- `Tools/make-download-btn.swift`、`assets/btn-download{,-ja,-en}.png`、`assets/holiday-christmas{,-ja,-en}.svg`、`README.md`、`README.ja.md`、`README.en.md`：升级圣诞限定液态玻璃下载按钮并增添三语深浅色自适应圣诞横幅。
+
+### 原因与踩坑
+- `v1.4.2` 收回 `700×396` 窗体时采用跨三语共用的固定宽度，导致 `feedbackButton`（`90pt`）与 `starButton`（`102pt`）在日语/英文系统字体回退与 macOS 26 CI 上分别出现 `1–3px` 负余量，且 Swift `-O` 下标准库 `precondition` 静默触发 `SIGTRAP (exit 133)` 掩盖了具体断言。改为按当前语言实时测量布局并保留 `±` 安全余量后，三语在任意系统 Locale 下均零截断。
 
 ### 验证方式
-- 运行完整 `bash build.sh`（含三语头像点击跳转单测与 Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci`。
+- 运行 `python3 Tools/loop/prepare_release.py --bump patch` 同步版本号与三语按钮、执行完整 `bash build.sh /tmp/MacOverseas-verify.app`、`zh-Hans` / `en` / `ja` 三系统 Locale `ui-tests` 交叉复验、`python3 Tools/loop/audit_repo.py --ci` 及 GitHub Actions `macos-26` CI 全绿验收。
 
 ---
 

@@ -3,6 +3,20 @@ import AppKit
 import CoreImage
 import QuartzCore
 
+/// Prints exact assertion diagnostics even in `-O` CI builds instead of trapping silently with SIGTRAP (exit 133).
+private func precondition(
+    _ condition: @autoclosure () -> Bool,
+    _ message: @autoclosure () -> String = "",
+    file: StaticString = #fileID,
+    line: UInt = #line
+) {
+    if !condition() {
+        fputs("FAIL [\(file):\(line)]: \(message())\n", stderr)
+        fflush(stderr)
+        Foundation.exit(1)
+    }
+}
+
 @main enum OfficialLaunchpadTests {
     static func main() throws {
         let _ = NSApplication.shared
@@ -905,13 +919,13 @@ import QuartzCore
             let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
             let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
             let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "Chinese topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
+            precondition(textW <= availW, "Chinese topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px (w=\(pill.bounds.width))")
         }
-        for worstZhLabel in ["纯净度 100 · 极纯净", "纯净度 25 · 风险高", "网络体检中…", "网络未检测"] {
+        for worstZhLabel in ["纯净度 100 · 极纯净", "纯净度 25 · 风险高", "纯净度 25 · 高风险", "网络体检中…", "网络未检测"] {
             let font = NSFont.systemFont(ofSize: 12, weight: .medium)
             let textW = ceil((worstZhLabel as NSString).size(withAttributes: [.font: font]).width)
             let availW = topPills[1].bounds.width - 20 - (topPills[1].image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "Chinese cleanliness pill label truncated: '\(worstZhLabel)' needs \(textW)px > \(availW)px")
+            precondition(textW <= availW, "Chinese cleanliness pill label truncated: '\(worstZhLabel)' needs \(textW)px > \(availW)px (w=\(topPills[1].bounds.width))")
         }
 
         // Homepage 关于作者 pill opens the 616x372 About & Studio modal directly in 1 click
@@ -972,13 +986,13 @@ import QuartzCore
             let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
             let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
             let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "Japanese topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
+            precondition(textW <= availW, "Japanese topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px (w=\(pill.bounds.width))")
         }
         for worstLabel in ["清浄度 100 · 優秀", "清浄度 25 · 危険", "回線診断中…", "回線未診断"] {
             let font = NSFont.systemFont(ofSize: 12, weight: .medium)
             let textW = ceil((worstLabel as NSString).size(withAttributes: [.font: font]).width)
             let availW = jaTopPills[1].bounds.width - 20 - (jaTopPills[1].image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "Japanese cleanliness pill label truncated: '\(worstLabel)' needs \(textW)px > \(availW)px")
+            precondition(textW <= availW, "Japanese cleanliness pill label truncated: '\(worstLabel)' needs \(textW)px > \(availW)px (w=\(jaTopPills[1].bounds.width))")
         }
         for tileID in LaunchpadTileID.allCases {
             let w = ceil((tileID.tileCaption as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).width)
@@ -1056,7 +1070,13 @@ import QuartzCore
             let font = pill.font ?? NSFont.systemFont(ofSize: 12, weight: .medium)
             let textW = ceil((pill.title as NSString).size(withAttributes: [.font: font]).width)
             let availW = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
-            precondition(textW <= availW + 1, "English topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px")
+            precondition(textW <= availW, "English topbar pill truncated: '\(pill.title)' needs \(textW)px > \(availW)px (w=\(pill.bounds.width))")
+        }
+        for worstEnLabel in ["Purity 100 · Good", "Purity 100 · Pure", "Purity 25 · Risk", "Checking Net…", "Net Unchecked"] {
+            let font = NSFont.systemFont(ofSize: 12, weight: .medium)
+            let textW = ceil((worstEnLabel as NSString).size(withAttributes: [.font: font]).width)
+            let availW = enTopPills[1].bounds.width - 20 - (enTopPills[1].image?.size.width ?? 0) - 5
+            precondition(textW <= availW, "English cleanliness pill label truncated: '\(worstEnLabel)' needs \(textW)px > \(availW)px (w=\(enTopPills[1].bounds.width))")
         }
         for worstEnLabel in ["Purity 100 · Pure", "Purity 25 · Risk", "Checking Net…", "Not Checked"] {
             let font = NSFont.systemFont(ofSize: 12, weight: .medium)
