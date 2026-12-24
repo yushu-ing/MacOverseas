@@ -5,6 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **补充三语 README Apple News 透明网关直连 IPSet/NFTSet 绕过排障说明（Refs #42）**：在 `README.md`、`README.en.md`、`README.ja.md` 的 Apple News `Feed Unavailable` FAQ 中补充 OpenWrt PassWall2 + Sing-Box 等透明路由网关排查点——开启「直连 DNS 解析结果写入到 IPSet」后，其他直连 Apple / iCloud 域名共享边缘 IP 进入防火墙直连 IPSet/NFTSet，叠加 News ODoH 解析差异，可能在 `pep/gcc` 显示 US 且域名规则已置顶时仍于防火墙层绕过核心规则导致 `gateway.icloud.com` 返回 404，指导临时关闭该项并清理 NFTSet 缓存对照测试（同时提示可能影响同网段其他设备直连分流）。
 - **完善 `macOS 27.3.1+` 半关 SIP（`--without kext`）海外版解决方案引导，并收紧全仓库「仅限 `27.3`」与「关 SIP 亦无法恢复千问桥接」标注**：
   - 在「Apple 智能」版本对比弹窗、步骤卡片（`ai.step1` / `gpt.step0`）、恢复模式 3 步引导及「Siri 使用任何模型」`27.3.1+` 受限/待清理弹窗中，明确标示 `macOS 27.3.1+` 本地 CA 千问桥接已失效且**单纯关闭 SIP 也无法恢复**，并直通内置 **半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof`** 海外版 Apple 智能与原生 ChatGPT 解决方案；
   - 清理代码、三语 README 与网页指南中残留的 `macOS 27.3+` 千问桥接措辞，统一收紧为 `macOS 27.3 (26C62)` 限定（含英文瓷砖 `.bridgeOSOnly` 修正为 `27.3 Only`），同步补齐三语 README「系统更新后会失效吗」FAQ 与网页诊断器（`docs/engine.js`）半关 SIP 建议。
