@@ -30,7 +30,7 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.6-EA580C?style=flat-square" alt="Version v1.4.6" />
+  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.6/MacOverseas-1.4.6-macOS-Universal.dmg"><img src="assets/btn-download.png" alt="下载最新版本 v1.4.6 (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download.png" alt="下载最新版本 v1.4.7 (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 全部版本 / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 网页版指南](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 大解锁场景](#覆盖的-8-大外区解锁场景) · [🚀 快速上手](#怎么用) · [🛡 权限与隐私](#权限边界风险声明与网络隐私披露) · [💬 问题反馈](#问题反馈与交流)
@@ -108,7 +108,7 @@
 
 ## 怎么用？
 
-1. 点击顶部蓝色按钮直接下载最新版 `MacOverseas-1.4.6-macOS-Universal.dmg`（或在 **[Releases 页面](https://github.com/yushu-ing/MacOverseas/releases)** 获取 `.zip` 压缩包与 SHA-256 校验文件），双击打开镜像后把 **`Mac解锁助手.app`** 拖入「应用程序」。
+1. 点击顶部蓝色按钮直接下载最新版 `MacOverseas-1.4.7-macOS-Universal.dmg`（或在 **[Releases 页面](https://github.com/yushu-ing/MacOverseas/releases)** 获取 `.zip` 压缩包与 SHA-256 校验文件），双击打开镜像后把 **`Mac解锁助手.app`** 拖入「应用程序」。
 2. 按顶部提示放行打开后，应用会**免密码自动完成只读体检**：一眼看清本机区码（国行 `CH/A` / 已伪装 / 外版）、系统版本门槛、网络纯净度与 8 项外区状态。
 3. **仅解锁 Apple News / 国际版地图 / 聚焦与天气**：**无需关闭 SIP**，直接点对应图标按卡片内指引一键切海外定位即可生效。
 4. **国行 `CH/A` 解锁海外 Apple 智能与 ChatGPT 扩展（含 `macOS 27.3.1+` 半关 SIP 方案，仅限 Apple Silicon M 系列，Intel 不支持）**：点击「Apple 智能」卡片（或 `27.3.1+` 受限提示里的「改走海外解锁」），先按内置 3 步恢复模式引导执行**半关 SIP**（`csrutil enable --without kext`，仅放开第三方内核扩展、不关全套 SIP），再回到软件点 **「一键安装国行区码解锁」** 并前往系统设置批准重启；网络或分流规则拿不准时，随时按 `⇧⌘P` 点 **「交给 AI 全搞定」** 打包脱敏诊断交给本机 AI 助手排查。
@@ -214,7 +214,7 @@ bash Tools/package.sh         # 生成 Universal 2 DMG、ZIP 与 SHA-256 校验�
 下载 Release 安装包后可按如下命令核对完整性：
 
 ```sh
-shasum -a 256 MacOverseas-1.4.6-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
 ```
 
 </details>
