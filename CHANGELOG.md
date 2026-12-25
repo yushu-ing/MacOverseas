@@ -2,6 +2,23 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **修复英文系统 Locale 下日文提示弹窗（`showNotice`）垂直裁切与主干 CI 失败**：`showNotice` 预测量多行正文高度时与实际渲染保持一致的居中对齐（`alignment = .center`），彻底消除 `macOS 27.3` 终端下载提示等弹窗在英文系统字体回退下日文多折一行被底部裁切的问题（修复 `v1.4.6` CI Run `#51780587342`），并同步收紧三语/多系统 Locale 零裁切回归单测与错题本 `L-011`。
+
+### 修改内容
+- `Sources/main.swift`：`showNotice(...)` 为预测量 `measureField` 显式设置 `alignment = .center` 并与测试一致采用 `240pt` 测量上限，使动态弹窗高度与 `body.addText(..., alignment: .center)` 实际折行完全一致。
+- `Tests/LaunchpadTests.swift`：`measureRecoveryNoticeHeight` 同步设置 `tf.alignment = .center`，收紧 `assertNoticeFitsCleanly` 为严格 `neededH <= tf.frame.height` 零裁切断言，并补充 `pre151` / `intel` 提示弹窗与居中测量校验。
+- `.agent/LESSONS.md`：记录 `L-011`（多行 `NSTextField` 预测量须与实际 `alignment` 一致并覆盖英文系统 Locale 交叉验测）。
+
+### 原因与踩坑
+- `v1.4.6`（`b5b2a38`）在中文开发机通过全部测试，但在英文系统 Locale 的 GitHub Actions `macos-26` CI（Run `#51780587342`）报 `273-download-launched text clipped vertically in ja: 90.0px > 79.0px`；经 `-AppleLanguages '(en)'` 本地精准复现，根因为 `showNotice` 的临时 `measureField` 使用默认 `.natural` 对齐测得 `75px`（5 行），而 `addText` 默认 `.center` 对齐在英文 Locale 日文字体回退下折为 `90px`（6 行）。
+
+### 验证方式
+- 在隔离 worktree 运行 `bash build.sh /tmp/MacOverseas-loop3-verify.app`、显式以 `-AppleLanguages '(en)'` / `'(ja)'` / `'(zh-Hans)'` 三套系统 Locale 全量运行 `ui-tests` 均通过，并经 `audit_repo.py --ci`、`check_automerge_policy.py --strict` 与 GitHub Actions `macos-26` CI 验证绿灯。
+
+---
+
 ## [1.4.6] - 2026-12-25
 ### 更新内容
 - **内置低版本（`< 27.3`）国行 Apple Silicon 精准升级至 `macOS 27.3 (26C62)` 的官方终端下载脚本（中/日/英三语）**：

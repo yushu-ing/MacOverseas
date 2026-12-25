@@ -1065,7 +1065,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let detailW: CGFloat = 362
         let measureField = NSTextField(wrappingLabelWithString: details)
         measureField.font = .systemFont(ofSize: 12.5, weight: .regular)
-        let measuredH = ceil(measureField.sizeThatFits(NSSize(width: detailW, height: 180)).height)
+        measureField.alignment = .center
+        let measuredH = ceil(measureField.sizeThatFits(NSSize(width: detailW, height: 240)).height)
         let detailH = min(140, max(54, measuredH + 4))
         let buttonY = 94 + detailH + 12
         let modalH = min(334, buttonY + 34 + 18)

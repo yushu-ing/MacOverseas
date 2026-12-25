@@ -67,6 +67,7 @@ private func precondition(
         let measureRecoveryNoticeHeight: (String) -> CGFloat = { text in
             let tf = NSTextField(wrappingLabelWithString: text)
             tf.font = .systemFont(ofSize: 12.5, weight: .regular)
+            tf.alignment = .center
             return ceil(tf.sizeThatFits(NSSize(width: 362, height: 400)).height)
         }
         for (lang, policyNeedle, sipNeedle) in [
@@ -1572,7 +1573,7 @@ private func precondition(
             body.layoutSubtreeIfNeeded()
             for tf in collectSubviews(of: NSTextField.self, inside: body) where !tf.isHidden && !tf.stringValue.isEmpty {
                 let neededH = ceil(tf.sizeThatFits(NSSize(width: tf.frame.width, height: 240)).height)
-                precondition(neededH <= tf.frame.height + 2, "\(label) text clipped vertically in \(lang): \(neededH)px > \(tf.frame.height)px")
+                precondition(neededH <= tf.frame.height, "\(label) text clipped vertically in \(lang): \(neededH)px > \(tf.frame.height)px")
             }
             for btn in collectSubviews(of: LaunchActionButton.self, inside: body) where btn.frame.height >= 30 {
                 let font = btn.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
@@ -1592,17 +1593,21 @@ private func precondition(
                 assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-273-upgrade")
                 findButton(dlBtn, inside: app.overlay!.body)!.performClick(nil)
                 assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "273-download-launched")
+                let launchedDetailFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body).filter { $0.alignment == .center && $0.stringValue.contains("27.3") && $0.frame.height >= 54 }
+                precondition(!launchedDetailFields.isEmpty, "273-download-launched must render a centered detail field sized to centered wrap metrics in \(lang)")
                 findButton(copyBtn, inside: app.overlay!.body)!.performClick(nil)
                 assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "273-download-copied")
                 findButton(okBtn, inside: app.overlay!.body)!.performClick(nil)
 
                 app.apply(snapshot: pre151CH, confirmed: [])
                 tiles[2].performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-pre151")
                 precondition(findButton(dlBtn, inside: app.overlay!.body) != nil && findButton(closeTitle, inside: app.overlay!.body) != nil, "macOS 14.8 CH/A bridgeOSOnly must offer 27.3 download + Close (no overseas AI CTA below 15.1) in \(lang)")
                 click(closeTitle)
 
                 app.apply(snapshot: intelPre273CH, confirmed: [])
                 tiles[2].performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-intel")
                 precondition(findButton(dlBtn, inside: app.overlay!.body) == nil, "Intel <27.3 CH/A must not offer 27.3 Terminal download in \(lang)")
                 click(closeTitle)
             }

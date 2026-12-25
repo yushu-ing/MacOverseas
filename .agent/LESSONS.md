@@ -81,3 +81,10 @@
 - **occurrences**: `["2026-12-22"]`（1/3）
 - **根因**：Loop 1 `Tools/loop/fetch_github_delta.py` 的 `ack --refresh` 曾直接拉取实时全量 Open Issues/PR 覆写 `github-cursor.json`，导致 `check` 到 `ack` 并发窗口内新开 Issue（如 #27）、外部新评论或单次超 10 条（`keep_last`）截断突发评论被静默吞单，且刷新遇瞬时 GitHub API 抖动时会直接中断游标确认。
 - **防线**：增量巡检游标 `ack --refresh` 一律采用基于待确认快照的安全 merge-refresh——严禁把并发窗口新开外部 Issue/PR 写入游标，仅在既有 Issue 标题与正文未变且 `0 < delta_count <= len(raw_comments)` 区间内全部新评论均为内部自回复时才推进计数器，刷新失败时须 `try/except` 优雅降级保留待确认快照提交并持续用沙盒并发回归单测覆盖。
+
+### L-011 · 多行 NSTextField 高度预测量须与实际对齐方式一致并在英文系统 Locale 下交叉验测
+- **category**: `ui-layout`
+- **status**: `watching`
+- **occurrences**: `["2026-12-26"]`（1/3）
+- **根因**：`Sources/main.swift` 的 `showNotice(...)` 在预测量多行 `details` 高度时未为 `measureField` 设置 `alignment = .center`（默认 `.natural`），而随后 `body.addText(...)` 以 `.center` 居中渲染；在中文开发机上居中与左对齐同为 5 行（`75px`），但在英文系统 Locale（如 GitHub Actions `macos-26` CI 的 `Locale.preferredLanguages = ["en"]`）的日文字体回退与居中折行下会多折出 1 行（`90px > 79px`），导致 `v1.4.6` 主干 CI（Run `#51780587342`）在 `LaunchpadTests.swift:1575` 报垂直裁切失败且真实影响英文系统下的日文弹窗显示。
+- **防线**：任何用于计算布局高度的临时 `NSTextField(wrappingLabelWithString:)` 与测试辅助测量函数，必须复制渲染控件的完整字体与 `alignment` 属性；涉及多语弹窗文案或测量逻辑改动时，须在 `-AppleLanguages '(en)'` / `'(ja)'` / `'(zh-Hans)'` 三套系统 Locale 下交叉验测 `ui-tests` 确保严格零裁切。
