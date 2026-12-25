@@ -2,6 +2,7 @@ import CommonCrypto
 import Darwin
 import Foundation
 import IOKit
+import IOKit.kext
 import Security
 import SystemConfiguration
 
@@ -1350,6 +1351,7 @@ struct SystemEnvironmentSnapshot: Equatable {
     let regionClass: DeviceRegionClass
     let sip: SIPStatusInfo
     let hasRegionSpoofKext: Bool
+    let regionSpoofAuxKCResidual: Bool
     let amfiBypassDetected: Bool
     let macGPS: MacGPSInstallInfo?
     let detectedProxyClient: ProxyClientKind?
@@ -1468,6 +1470,7 @@ struct SystemEnvironmentSnapshot: Equatable {
         regionClass: DeviceRegionClass,
         sip: SIPStatusInfo,
         hasRegionSpoofKext: Bool,
+        regionSpoofAuxKCResidual: Bool = false,
         amfiBypassDetected: Bool,
         macGPS: MacGPSInstallInfo?,
         detectedProxyClient: ProxyClientKind?,
@@ -1505,6 +1508,7 @@ struct SystemEnvironmentSnapshot: Equatable {
         self.regionClass = regionClass
         self.sip = sip
         self.hasRegionSpoofKext = hasRegionSpoofKext
+        self.regionSpoofAuxKCResidual = regionSpoofAuxKCResidual
         self.amfiBypassDetected = amfiBypassDetected
         self.macGPS = macGPS
         self.detectedProxyClient = detectedProxyClient
@@ -1646,6 +1650,15 @@ enum CompanionParsers {
             return true
         }
         return false
+    }
+
+    static func evaluateRegionSpoofPresence(
+        kextBundleExistsOnDisk: Bool,
+        kextLoadedInKernel: Bool
+    ) -> (hasRegionSpoofKext: Bool, isAuxKCResidual: Bool) {
+        let active = kextBundleExistsOnDisk || kextLoadedInKernel
+        let residual = !kextBundleExistsOnDisk && kextLoadedInKernel
+        return (active, residual)
     }
 
     static func classifyRegionInfo(_ rawCode: String?, hasRegionSpoofKext: Bool = false) -> DeviceRegionClass {
@@ -2276,10 +2289,31 @@ enum LocalSystemInspector {
         return components.url
     }
 
+    static let regionSpoofBundleID = "com.local.RegionSpoof"
+
+    static func isRegionSpoofKextLoadedInKernel(
+        loadedKextIdentifiers: Set<String>? = nil
+    ) -> Bool {
+        if let loaded = loadedKextIdentifiers {
+            return loaded.contains(regionSpoofBundleID)
+        }
+        let ids = [regionSpoofBundleID] as CFArray
+        guard let info = KextManagerCopyLoadedKextInfo(ids, nil)?.takeRetainedValue() as? [String: Any] else {
+            return false
+        }
+        return info[regionSpoofBundleID] != nil
+    }
+
     static func readSnapshot(probes: NetworkProbeSnapshot) -> SystemEnvironmentSnapshot {
         let model = readIOPlatformString(key: "model") ?? "Mac"
         let regionInfo = readIOPlatformString(key: "region-info")
-        let hasSpoofKext = FileManager.default.fileExists(atPath: "/Library/Extensions/RegionSpoof.kext")
+        let regionSpoofOnDisk = FileManager.default.fileExists(atPath: "/Library/Extensions/RegionSpoof.kext")
+        let regionSpoofLoaded = isRegionSpoofKextLoadedInKernel()
+        let spoofPresence = CompanionParsers.evaluateRegionSpoofPresence(
+            kextBundleExistsOnDisk: regionSpoofOnDisk,
+            kextLoadedInKernel: regionSpoofLoaded
+        )
+        let hasSpoofKext = spoofPresence.hasRegionSpoofKext
         let regionClass = CompanionParsers.classifyRegionInfo(regionInfo, hasRegionSpoofKext: hasSpoofKext)
 
         let isArm64 = detectAppleSiliconHardware()
@@ -2364,6 +2398,7 @@ enum LocalSystemInspector {
             regionClass: regionClass,
             sip: sip,
             hasRegionSpoofKext: hasSpoofKext,
+            regionSpoofAuxKCResidual: spoofPresence.isAuxKCResidual,
             amfiBypassDetected: amfiBypass,
             macGPS: macGPSInfo,
             detectedProxyClient: detectedProxy?.kind,
@@ -4211,8 +4246,10 @@ enum ScenarioEvaluator {
             ),
             ScenarioCheckItem(
                 title: L("RegionSpoof.kext 状态", ja: "RegionSpoof.kext 状態", en: "RegionSpoof.kext Status"),
-                value: s.hasRegionSpoofKext ? L("已安装（卸载运行 sudo ./install.sh uninstall）", ja: "インストール済み（アンインストール可能）", en: "Installed (uninstall with sudo ./install.sh uninstall)") : L("未安装", ja: "未インストール", en: "Not Installed"),
-                status: .info,
+                value: s.regionSpoofAuxKCResidual
+                    ? L("文件已删但仍残留在内核缓存（AuxKC），请运行 sudo kmutil rebuild 或在恢复模式切回完整安全性", ja: "本体削除済み・AuxKC 残留中（sudo kmutil rebuild またはリカバリで完全セキュリティへ）", en: "Files removed, still cached in AuxKC (run sudo kmutil rebuild or restore Full Security in Recovery)")
+                    : (s.hasRegionSpoofKext ? L("已安装（卸载运行 sudo ./install.sh uninstall）", ja: "インストール済み（アンインストール可能）", en: "Installed (uninstall with sudo ./install.sh uninstall)") : L("未安装", ja: "未インストール", en: "Not Installed")),
+                status: s.regionSpoofAuxKCResidual ? .warning : .info,
                 hint: nil
             ),
         ]
@@ -4322,7 +4359,7 @@ enum CompanionPromptGenerator {
         \(header)
         - Hardware: \(s.hardwareModel) | \(s.architecture) | \(s.regionClass.displayLabel)
         - macOS: \(s.osVersionString)\(betaTag)
-        - SIP: \(s.sip.rawSummary) | kextSigningDisabled=\(s.sip.kextSigningDisabled) | RegionSpoof.kext=\(s.hasRegionSpoofKext) | AMFI_Bypass=\(s.amfiBypassDetected)
+        - SIP: \(s.sip.rawSummary) | kextSigningDisabled=\(s.sip.kextSigningDisabled) | RegionSpoof.kext=\(s.hasRegionSpoofKext)\(s.regionSpoofAuxKCResidual ? " (AuxKCResidual=true)" : "") | AMFI_Bypass=\(s.amfiBypassDetected)
         - MacGPS: \(s.macGPS?.displayLabel ?? "not_detected") | DeepLink=\(s.macGPS?.supportsDeepLink == true ? "yes" : "no")
         - Language & Locale: PrimaryLanguage=\(s.primaryLanguage) | AppleLocale=\(s.localeIdentifier) (region=\(s.systemRegionCode))
         - Account Regions (eligibility_inputs): AppStore=\(storeCC) | iCloud=\(iCloudCC) | LocationSetter=\(setter) | linwoodAvailability=\(linwoodVal)

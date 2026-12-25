@@ -2316,7 +2316,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             notes.append(L("已安装免关 SIP 千问桥接（含 3 域名限定 CA 与 hosts，可随时一键彻底清理）", ja: "SIP 不要 Qwen ブリッジ導入済み（3 ドメイン限定 CA＋hosts、ワンクリックで完全削除可能）", en: "No-SIP Qwen Bridge installed (3-domain CA + hosts; one-click removable)"))
         }
         if hasKext {
-            notes.append(L("已安装国行区码扩展（每次系统大版本/Beta 升级后可能需重刷资格；完全还原请先卸载并在恢复模式切回完整安全性）", ja: "地域コード拡張が導入済みです（大型 OS／Beta 更新後に資格再更新が必要な場合があります。完全復元はアンインストール後にリカバリで完全セキュリティへ戻してください）", en: "RegionSpoof kext installed (major/beta macOS updates may need re-refresh; uninstall and restore Full Security in Recovery to fully revert)"))
+            if snap.regionSpoofAuxKCResidual {
+                notes.append(L("区码扩展文件已删但仍残留在系统内核缓存（AuxKC），请重建缓存或在恢复模式切回完整安全性", ja: "RegionSpoof 本体は削除済みですが AuxKC に残留しています。再構築するかリカバリで完全セキュリティへ戻してください", en: "RegionSpoof files were removed, but it remains cached in AuxKC — rebuild AuxKC or restore Full Security in Recovery"))
+            } else {
+                notes.append(L("已安装国行区码扩展（每次系统大版本/Beta 升级后可能需重刷资格；完全还原请先卸载并在恢复模式切回完整安全性）", ja: "地域コード拡張が導入済みです（大型 OS／Beta 更新後に資格再更新が必要な場合があります。完全復元はアンインストール後にリカバリで完全セキュリティへ戻してください）", en: "RegionSpoof kext installed (major/beta macOS updates may need re-refresh; uninstall and restore Full Security in Recovery to fully revert)"))
+            }
         }
         if hasCDNSpeedup {
             notes.append(L("检测到 /etc/hosts 存在旧版 Apple CDN 临时加速（升级系统或带出门前务必先一键还原）", ja: "/etc/hosts に旧 Apple CDN 一時高速化が残っています（OS 更新や外出前に復元してください）", en: "Legacy Apple CDN hosts speedup detected (restore before macOS updates or switching networks)"))
@@ -2388,13 +2392,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if hasKext {
             y += 42
-            body.place(
-                LaunchActionButton(L("一键卸载国行区码解锁（RegionSpoof）", ja: "RegionSpoof をアンインストール", en: "Uninstall RegionSpoof"), symbol: "bolt.slash") { [weak self] _ in
-                    self?.confirmAndRunRegionSpoof(.uninstall, for: nil)
-                },
-                81, y, 270, 34
-            )
+            if snap.regionSpoofAuxKCResidual {
+                body.place(
+                    LaunchActionButton(L("清理区码缓存残留（AuxKC）", ja: "AuxKC 残留をクリーンアップ", en: "Clean Up RegionSpoof AuxKC"), symbol: "wrench.and.screwdriver") { [weak self] _ in
+                        self?.showAuxKCCleanupModal(snap)
+                    },
+                    81, y, 270, 34
+                )
+            } else {
+                body.place(
+                    LaunchActionButton(L("一键卸载国行区码解锁（RegionSpoof）", ja: "RegionSpoof をアンインストール", en: "Uninstall RegionSpoof"), symbol: "bolt.slash") { [weak self] _ in
+                        self?.confirmAndRunRegionSpoof(.uninstall, for: nil)
+                    },
+                    81, y, 270, 34
+                )
+            }
         }
+    }
+
+    private func showAuxKCCleanupModal(_ snap: SystemEnvironmentSnapshot) {
+        let cmd = RegionSpoofParser.auxKCRebuildShellCommand
+        showNotice(
+            title: L("清理 RegionSpoof 内核缓存（AuxKC）", ja: "RegionSpoof の AuxKC 残留を解除", en: "Clear RegionSpoof AuxKC Cache"),
+            details: L(
+                "已删除 /Library/Extensions/RegionSpoof.kext，但 Apple Silicon 的内核缓存（AuxKC）仍在开机时加载它。\n\n① 桌面清理：复制下方命令在终端运行并授权后重启；\n② 彻底恢复：进恢复模式「启动安全性实用工具」切回「完整安全性」并执行 csrutil enable。",
+                ja: "/Library/Extensions/RegionSpoof.kext は削除済みですが、Apple Silicon の AuxKC に旧拡張が残留しています。\n\n① ターミナルで下のコマンドを実行・承認して再起動；\n② 完全復元：リカバリで「完全なセキュリティ」へ戻し csrutil enable。",
+                en: "/Library/Extensions/RegionSpoof.kext is already deleted, but Apple Silicon's AuxKC still loads it at boot.\n\n1) Terminal: run the copied command, authorize, and reboot.\n2) Full restore: switch to Full Security in Recovery Mode and run csrutil enable."
+            ),
+            glyph: "wrench.and.screwdriver.fill",
+            tint: .systemOrange,
+            primaryTitle: L("复制终端清理命令", ja: "再構築コマンドをコピー", en: "Copy Rebuild Cmd"),
+            primaryAction: { [weak self] in
+                guard let self else { return }
+                _ = self.copyToPasteboard(cmd)
+                FloatingPasteHUD.shared.show(
+                    message: L("已复制：\(cmd)", ja: "コピーしました：\(cmd)", en: "Copied: \(cmd)"),
+                    symbol: "terminal.fill",
+                    tint: .systemGreen
+                )
+            },
+            secondaryTitle: L("返回", ja: "戻る", en: "Back"),
+            secondaryAction: { [weak self] in
+                self?.showRecoveryCard(snap)
+            }
+        )
     }
 
     // MARK: - Built-In Zero-SIP Qwen Bridge Modal & Actions
