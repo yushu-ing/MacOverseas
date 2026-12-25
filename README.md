@@ -158,6 +158,8 @@
   **绝不修改序列号**，全部为纯软件层配置且可一键回退，不影响硬件保修。Apple News、国际版地图、聚焦与天气、私密代理、TV+ 与 Siri 使用任何模型等免 SIP 项**全程零副作用、不影响 Mac 运行 iPhone/iPad App**，主力机可放心使用；仅国行 `CH/A` 解锁 Apple 智能与 ChatGPT 扩展需要 `csrutil enable --without kext` + 降低安全性（开启期间无法在 Mac 打开 iOS/iPadOS App，随时可在 **「安全回退（`⌘0`）」** 卸载并回恢复模式切回「完整安全性」+ `csrutil enable`）。
 - **切海外定位会影响其他软件或系统时区吗？**  
   本工具仅写入 `locationd` 模拟坐标与锁定 `countryd` 国家码，**不会直接修改时区**；但如果开启了 **系统设置 → 通用 → 日期与时间 → 使用当前位置自动设置时区**，系统可能会按模拟位置切到美西时间，建议关闭该自动开关并固定本地时区。仅依赖 macOS 系统定位（CoreLocation）的应用（如系统天气「当前位置」、网页地理定位、查找）会读到模拟位置，不影响只看 IP 或不读定位的软件，随时可在 **「安全回退（`⌘0`）」** 一键还原。
+- **卸载国行区码解锁（`RegionSpoof`）并重启后，为什么仍显示 `LL/A`？**  
+  Apple Silicon（M 系列）Mac 会在 Preboot 卷将已批准的第三方内核扩展预编译进 **Auxiliary Kernel Collection（AuxKC）**；仅删除 `/Library/Extensions/RegionSpoof.kext` 并不会立即把它从 AuxKC 清除，且 `RegionSpoof` 匹配 `IOPlatformExpertDevice`，重启后内核仍会直接从旧 AuxKC 载入它。彻底恢复原厂 `CH/A` 有两种官方方式：① **桌面快速清理**：在「终端」执行 `sudo kmutil clear-staging && sudo kmutil rebuild`，按提示确认授权后重启 Mac；② **彻底恢复原厂安全（推荐）**：关机长按电源键进恢复模式 → 「启动安全性实用工具」切回「完整安全性」并在恢复模式终端执行 `csrutil enable`（如需同时清空第三方扩展审批记录，也可在恢复模式终端执行 `kmutil trigger-panic-medic --volume-root "/Volumes/Macintosh HD"`）后重启。
 - **macOS 系统更新后会失效吗？需要关闭自动更新吗？**  
   不需要长期关闭安全更新。除免关 SIP 千问桥接仅限 `macOS 27.3 (26C62)`（升级到 `27.3.1+` 后失效且关 SIP 亦无法恢复，国行请改走内置**半关 SIP `csrutil enable --without kext` + `RegionSpoof`** 解锁海外版 Apple 智能与原生 ChatGPT）外，其余 7 项在常规小版本更新后一般不受影响；升级 macOS 大版本或 Beta 前，先点 **「安全回退（`⌘0`）」** 一键恢复定位与国家码（必要时卸载扩展），升完再一键切回或刷新资格即可。
 - **为什么开出来 Siri 还是「走马灯」/ 没用上新版 LLM Siri，或模型下载卡 13%？**  

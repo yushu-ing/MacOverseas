@@ -39,6 +39,8 @@ private func precondition(
         if CommandLine.arguments.count > 1 {
             let vendorDir = URL(fileURLWithPath: CommandLine.arguments[1])
             try BuiltInRegionSpoofRunner.verifyBundledFiles(in: vendorDir)
+            let installScript = try String(contentsOf: vendorDir.appendingPathComponent("install.sh"), encoding: .utf8)
+            precondition(installScript.contains("kmutil clear-staging") && installScript.contains("sudo kmutil rebuild"), "install.sh do_uninstall must clear staging and surface AuxKC rebuild guidance")
         }
         if CommandLine.arguments.count > 2 {
             let resDir = URL(fileURLWithPath: CommandLine.arguments[2])
@@ -99,8 +101,15 @@ private func precondition(
         if case .succeeded = RegionSpoofParser.classify(command: .install, exitCode: 0, rawOutput: "Apple 智能已开启! GREYMATTER=4") {} else {
             fatalError("expected succeeded")
         }
-        if case .needsReboot = RegionSpoofParser.classify(command: .uninstall, exitCode: 0, rawOutput: "已移除 kext / LaunchDaemon") {} else {
-            fatalError("expected needsReboot on uninstall")
+        for lang in [AppLanguage.zhHans, .ja, .en] {
+            AppLanguageManager.withLanguage(lang) {
+                if case .needsReboot(let uninstallSummary, _) = RegionSpoofParser.classify(command: .uninstall, exitCode: 0, rawOutput: "已移除 kext / LaunchDaemon / 加载脚本并清理暂存目录\nAUXKC_REBUILD_HINT") {
+                    precondition(uninstallSummary.contains("AuxKC") && uninstallSummary.contains("kmutil rebuild"), "uninstall summary must mention AuxKC and kmutil rebuild in \(lang): \(uninstallSummary)")
+                    precondition(measureRecoveryNoticeHeight(uninstallSummary) <= 136, "uninstall summary overflows showNotice in \(lang): \(measureRecoveryNoticeHeight(uninstallSummary))px")
+                } else {
+                    fatalError("expected needsReboot on uninstall in \(lang)")
+                }
+            }
         }
         let issue1Log = """
         ==> 刷新 Apple 智能守护进程(清掉旧区域缓存)...
@@ -2492,6 +2501,42 @@ private func precondition(
             let backIdeaBtn = findButton(lang == .zhHans ? "返回" : (lang == .ja ? "戻る" : "Back"), inside: ideaBody)!
             backIdeaBtn.performClick(nil)
             precondition(app.overlay?.body.frame.width == 456 && app.overlay?.body.frame.height == 334, "Idea Submission back button must return to 456x334 Star Support modal in \(lang)")
+            click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
+
+            // 6) Issue #37: Apple Silicon AuxKC residual RegionSpoof badge + Recovery card + AuxKC cleanup modal (zh/ja/en)
+            let auxKCResidualSnap = makeSnapshot(
+                region: .spoofedByKext(code: "LL/A"),
+                hasSpoofKext: true,
+                regionSpoofAuxKCResidual: true,
+                countrydLocked: false
+            )
+            app.apply(snapshot: auxKCResidualSnap, confirmed: [])
+            rootView.layoutSubtreeIfNeeded()
+            let expectedSpoofBadge = lang == .zhHans ? "已伪装 LL/A" : (lang == .ja ? "偽装済 LL/A" : "Spoofed LL/A")
+            let forbiddenNativeBadge = lang == .zhHans ? "外版 LL/A" : (lang == .ja ? "グローバル LL/A" : "Global LL/A")
+            let topFields = collectSubviews(of: NSTextField.self, inside: rootView)
+            precondition(topFields.contains { $0.stringValue.contains(expectedSpoofBadge) }, "AuxKC residual must display '\(expectedSpoofBadge)' badge in \(lang)")
+            precondition(!topFields.contains { $0.stringValue.contains(forbiddenNativeBadge) }, "AuxKC residual must NOT falsely display '\(forbiddenNativeBadge)' in \(lang)")
+            click(lang == .zhHans ? "安全回退" : (lang == .ja ? "安全な復元" : "Restore"))
+            guard let recBody = app.overlay?.body else { fatalError("expected Recovery modal for AuxKC residual in \(lang)") }
+            let recFields = collectSubviews(of: NSTextField.self, inside: recBody)
+            precondition(recFields.contains { $0.stringValue.contains("AuxKC") }, "Recovery modal must explain AuxKC residual in \(lang)")
+            let auxBtnTitle = lang == .zhHans ? "清理区码缓存残留（AuxKC）" : (lang == .ja ? "AuxKC 残留をクリーンアップ" : "Clean Up RegionSpoof AuxKC")
+            let auxBtn = findButton(auxBtnTitle, inside: recBody)
+            precondition(auxBtn != nil, "Recovery modal must show '\(auxBtnTitle)' button in \(lang)")
+            assertNoModalButtonTruncation(lang, "recovery-auxkc-residual")
+            auxBtn!.performClick(nil)
+            guard let auxModalBody = app.overlay?.body else { fatalError("expected AuxKC cleanup modal in \(lang)") }
+            assertNoModalButtonTruncation(lang, "auxkc-cleanup-modal")
+            let auxDetailFields = collectSubviews(of: NSTextField.self, inside: auxModalBody)
+            precondition(auxDetailFields.contains { $0.stringValue.contains("/Library/Extensions/RegionSpoof.kext") && $0.stringValue.contains("csrutil enable") }, "AuxKC cleanup modal must include kext path and Recovery csrutil enable guidance in \(lang)")
+            let copyRebuildTitle = lang == .zhHans ? "复制终端清理命令" : (lang == .ja ? "再構築コマンドをコピー" : "Copy Rebuild Cmd")
+            let copyRebuildBtn = findButton(copyRebuildTitle, inside: auxModalBody)!
+            copyRebuildBtn.performClick(nil)
+            precondition(board.string(forType: .string) == RegionSpoofParser.auxKCRebuildShellCommand, "AuxKC cleanup copy button must copy '\(RegionSpoofParser.auxKCRebuildShellCommand)' in \(lang)")
+            let backAuxBtn = findButton(lang == .zhHans ? "返回" : (lang == .ja ? "戻る" : "Back"), inside: auxModalBody)!
+            backAuxBtn.performClick(nil)
+            precondition(app.overlay != nil && findButton(auxBtnTitle, inside: app.overlay!.body) != nil, "AuxKC cleanup Back button must return to Recovery modal in \(lang)")
             click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
         }
         app.setLanguagePreference(.zhHans)
