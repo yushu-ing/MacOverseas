@@ -2,6 +2,12 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **三语 README 折叠 FAQ 补充 iPhone / iPad（iOS / iPadOS）适用边界说明（Refs #46，Loop 3 周日高频聚类）**：基于近 7 天多渠道高频咨询（GitHub Issue #46、公众号留言与 X 提问共 4 次），在 `README.md` / `README.ja.md` / `README.en.md` 折叠 FAQ 明确说明本项目专注原生 macOS、暂不推出 iOS / iPadOS 版及沙盒限制原因，并提示 Apple News 代理域名清单在移动端同样适用。
+
+---
+
 ## [1.4.7] - 2026-12-26
 ### 更新内容
 - **修复英文系统 Locale 下日文提示弹窗（`showNotice`）垂直裁切与主干 CI 失败**：`showNotice` 预测量多行正文高度时与实际渲染保持一致的居中对齐（`alignment = .center`），彻底消除 `macOS 27.3` 终端下载提示等弹窗在英文系统字体回退下日文多折一行被底部裁切的问题（修复 `v1.4.6` CI Run `#51780587342`），并同步收紧三语/多系统 Locale 零裁切回归单测与错题本 `L-011`。

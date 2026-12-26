@@ -127,7 +127,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 ## よくある質問（FAQ）
 
 <details>
-<summary>クリックして展開：よくあるトラブル・技術解説（macOS 27.3.1+ での Qwen ブリッジ制限 / 中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
+<summary>クリックして展開：よくあるトラブル・技術解説（macOS 27.3.1+ での Qwen ブリッジ制限 / 中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / iPhone・iPad 対応 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
 
 - **`macOS 27.3.1 (26C91)` 以降へアップデート後、「Siri で任意モデル（Qwen ブリッジ）」でサインイン失敗（Code 4）または Siri が「利用不可」になる場合は？**  
   - **確認済みの OS 仕様変更（#35）**：2026 年 12 月 21 日配信の `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` から、`com.apple.anvil`（`HTTPClient`）が **OS 内蔵の読み取り専用ルート証明書（System Root）にアンカーされた TLS 証明書チェーンのみ許可**する検証を追加しました（`Rejecting TLS chain not anchored to a system root` / `-999`）。ローカル CA がキーチェーンで信頼済みでも、トークン交換（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）とログイン後の Siri 応答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）の両方が OS 側で拒否されます。
@@ -152,6 +152,8 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
   macOS 15 以降では従来の単一「許可」ボタンではなく **「一部のシステムソフトウェアを使用するには注意が必要です → 詳細…」** と表示されます。見当たらない場合は次を確認してください：① 先にアプリ内で **「地域コード解除をインストール」** を実行していること（`kmutil load` 実行前は表示されません）；② すでに「システム設定」を開いていた場合は **`⌘Q` で完全終了して開き直す**こと；③ リカバリモードの順序が逆でないこと（先に「起動セキュリティユーティリティ」でサードパーティ製カーネル拡張を許可し、**その後**にターミナルで `csrutil enable --without kext` を実行して再起動）；④ すでに一度許可済みなら行は消えるため、そのまま Mac を再起動してください（初回 AuxKC 構築時は自動で 2 回再起動する場合があります）。
 - **「ロック解除して資格を更新」で `解除 uchg 锁失败` やターミナルで `Operation not permitted` が出る場合は？**  
   旧式の `eligibility.plist` 改変スクリプトを使った Mac では、`/private/var/db/eligibilityd/*` や `/private/var/db/os_eligibility/eligibility.plist` に `uchg` ロックが残ることがあります。推奨の `csrutil enable --without kext` では macOS の **SIP ファイルシステム保護が有効のまま**のため、通常起動時の `chflags nouchg` がシステムポリシーで拒否される場合があります（`Operation not permitted`）。次の順で解除してください：① **システム設定 → プライバシーとセキュリティ → フルディスクアクセス** で「ターミナル」を許可し、アプリからコピーした `sudo chflags nouchg ...` を実行；② それでも `Operation not permitted` が出る場合は **リカバリモード → ユーティリティ → ターミナル** で一時的に `csrutil disable` を実行し、通常起動後に `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist` で解除してから、リカバリモードで `csrutil enable --without kext` に戻して再診断してください。
+- **iPhone / iPad（iOS / iPadOS）に対応していますか？モバイル版の予定はありますか？**  
+  **非対応で、現時点では iOS / iPadOS 版の提供予定はありません。** MacOverseas はネイティブ macOS 専用です。macOS では管理者承認により `locationd` や `countryd` キャッシュを直接更新して脱獄・外部機器なしで解除できますが、iOS / iPadOS はアプリサンドボックスの制約が厳しく、通常のアプリからシステムの位置情報や国コードキャッシュを書き換えられません（なお iPhone / iPad で別手段により Apple News を利用する際も、上記 FAQ の Apple News プロキシドメイン一覧はそのまま適用できます）。
 - **外付け SSD から起動した Mac で Apple Intelligence を有効化できますか？**  
   Apple の公式仕様により、外付け起動ディスクでは Apple Intelligence および Siri ChatGPT 拡張がブロックされます（`EXTERNAL_BOOT_DRIVE`・純正海外版 Mac でも同様で kext とは無関係）。Mac の**内蔵ディスク**から起動してお試しください。なお Apple News・海外版マップ・Spotlight などの SIP 不要な機能は外付け起動ディスクでも利用可能です。
 - **シリアル番号の変更や保証への影響、Mac 上の iOS アプリとの競合はありますか？**  

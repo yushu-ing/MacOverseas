@@ -127,7 +127,7 @@
 ## 常见问题（FAQ）
 
 <details>
-<summary>点击展开：高频排障与技术说明（macOS 27.3.1+ 千问桥接系统级拦截说明 / 无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 重启后是否要重新弄 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
+<summary>点击展开：高频排障与技术说明（macOS 27.3.1+ 千问桥接系统级拦截说明 / 无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 重启后是否要重新弄 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / iPhone·iPad 支持 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
 
 - **升级到 `macOS 27.3.1 (26C91)` 及以上后，「Siri 使用任何模型（千问桥接）」登录报「无法登录 / Code 4」或已登录后 Siri 报「千问当前不可用」？**  
   - **已实证的系统级限制（#35）**：苹果在 2026 年 12 月 21 日推送的 `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` 中，在底层 `com.apple.anvil`（`HTTPClient`）新增了**仅允许 TLS 证书链锚定到系统内置只读根证书（System Root）**的强校验（`Rejecting TLS chain not anchored to a system root` / `-999`）。即使本机 CA 已受系统钥匙串信任、登录页 WebView 正常完成回调，后续的令牌交换（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与已登录后的 Siri 问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）均会被系统拒绝。
@@ -152,6 +152,8 @@
   macOS 15+ 起不再只显示旧版单个「允许」，而是显示 **「部分系统软件需要你注意才能使用 → 详细信息…」**。若未看到该行，请依次核对：① 必须先在软件内点过 **「一键安装国行区码解锁」**（未触发 `kmutil load` 不会出现）；② 若此前已开着「系统设置」，请先按 **`⌘Q` 完全退出系统设置再重新打开**；③ 确认恢复模式两步**顺序未反**（必须先在「启动安全性实用工具」选「降低安全性」并勾选允许第三方内核扩展，**再**在终端执行 `csrutil enable --without kext`，最后重启）；④ 若此前已经批准过一次，该行会立即消失，直接重启 Mac 即可（首次构建 AuxKC 可能自动重启两次）。
 - **「一键解锁旧锁并刷新资格」提示 `解除 uchg 锁失败` 或终端报 `Operation not permitted`？**  
   此前使用过旧版改 `eligibility.plist` 脚本的机器，常会给 `/private/var/db/eligibilityd/*` 与 `/private/var/db/os_eligibility/eligibility.plist` 遗留 `uchg` 只读锁。按推荐配置使用 `csrutil enable --without kext` 时，macOS 的 **SIP 文件系统保护（Filesystem Protections）仍处于开启状态**，系统内核策略会直接拦截桌面环境下对资格文件执行 `chflags nouchg`（即使输入管理员密码也会报 `Operation not permitted`）。请按以下两步解除：① 先在 **系统设置 → 隐私与安全性 → 完全磁盘访问权限** 中开启「终端」，在终端运行软件复制的 `sudo chflags nouchg ...` 命令；② 若终端仍报 `Operation not permitted`，重启进入 **恢复模式 → 实用工具 → 终端**，临时执行 `csrutil disable` 后重启进桌面跑一次 `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist`（或在恢复模式挂载数据卷后离线解除），解锁完成后再回恢复模式恢复 `csrutil enable --without kext`，回到软件点「重新检测」即可。
+- **支持 iPhone / iPad（iOS / iPadOS）吗？有移动端计划吗？**  
+  **暂不支持，也暂无 iOS / iPadOS 版本计划。** Mac解锁助手专注原生 macOS 端：macOS 上经管理员授权可直接修改底层 `locationd` 与 `countryd` 国家码缓存，实现免越狱、免硬件解锁；而 iOS / iPadOS 沙盒严格隔离，普通 App 无法在设备本机改写系统定位或国家码（若在 iPad / iPhone 上配合外接定位等方案使用 Apple News 仍遇 `Feed Unavailable`，上方 FAQ 中的 Apple News 代理分流域名清单同样适用）。
 - **外置硬盘启动的 Mac 为什么无法开启 Apple 智能 / Siri AI？**  
   Apple 官方系统策略禁止外接启动盘开启 Apple 智能与 ChatGPT 扩展（`EXTERNAL_BOOT_DRIVE`，原生美版 Mac 同样会被拦截，与 `RegionSpoof.kext` 无关），需从 Mac **内置硬盘**启动系统。外置启动盘仍可免 SIP 正常解锁 Apple News、国际版地图、聚焦与天气等其余免 SIP 外区功能。
 - **会修改硬件序列号或影响保修吗？主力机能用吗？与 Mac 运行 iOS App 冲突吗？**  
