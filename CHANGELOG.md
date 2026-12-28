@@ -2,9 +2,24 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
+## [1.4.8] - 2026-12-28
 ### 更新内容
+- **修复国行 Apple Silicon 卸载 `RegionSpoof` 重启后因 AuxKC 残留仍显示「外版 `LL/A`」的检测误判与卸载引导（Refs #37，PR #44）**：
+  - 引入零 `sudo` 进程内 `IOKit.kext`（`KextManagerCopyLoadedKextInfo(["com.local.RegionSpoof"])`）内核态检测，识别「磁盘 `/Library/Extensions/RegionSpoof.kext` 已删但内核仍从 Preboot AuxKC 载入」的状态，避免将国行机误判为原生「外版 `LL/A`」，继续保持「已伪装 `LL/A`」标识并在体检与脱敏报告中标出 `AuxKCResidual=true` 告警；
+  - 在「安全回退（`⌘0`）」中针对 AuxKC 残留场景提供等长精简提示与「清理区码缓存残留（AuxKC）」三语弹窗，支持一键复制 `sudo kmutil clear-staging && sudo kmutil rebuild` 或按恢复模式「完整安全性 + `csrutil enable`」彻底还原；
+  - 同步更新内置卸载脚本 `Vendor/enableMacosAI/install.sh`（卸载后执行 `kmutil clear-staging` 并输出 Apple Silicon AuxKC 重建提示）、`Vendor/enableMacosAI/NOTICE.txt`（Apache-2.0 §4(b)）及三语 README 折叠 FAQ 排障条目。
 - **三语 README 折叠 FAQ 补充 iPhone / iPad（iOS / iPadOS）适用边界说明（Refs #46，Loop 3 周日高频聚类）**：基于近 7 天多渠道高频咨询（GitHub Issue #46、公众号留言与 X 提问共 4 次），在 `README.md` / `README.ja.md` / `README.en.md` 折叠 FAQ 明确说明本项目专注原生 macOS、暂不推出 iOS / iPadOS 版及沙盒限制原因，并提示 Apple News 代理域名清单在移动端同样适用。
+
+### 修改内容
+- `Sources/CompanionCore.swift`、`Sources/BuiltInEngines.swift`、`Sources/main.swift`：新增 `evaluateRegionSpoofPresence`、`isRegionSpoofKextLoadedInKernel`、`regionSpoofAuxKCResidual` 告警与脱敏报告标识、「安全回退」AuxKC 清理弹窗与三语卸载摘要修正。
+- `Vendor/enableMacosAI/install.sh`、`Vendor/enableMacosAI/NOTICE.txt`：`do_uninstall()` 追加 `kmutil clear-staging` 与 Apple Silicon AuxKC 重建提示并补录 Apache-2.0 修改说明。
+- `README.md`、`README.ja.md`、`README.en.md`、`Tests/main.swift`、`Tests/LaunchpadTests.swift`：补充三语 AuxKC 排障 FAQ，以及 `CompanionCore` 与三语（zh/ja/en）UI 回归单测。
+
+### 原因与踩坑
+- Apple Silicon 上已批准的第三方 kext 会被预编译进 Preboot 卷的 Auxiliary Kernel Collection（AuxKC）；`kmutil unload` + 删除磁盘 `.kext` 不会立刻将其移出 AuxKC，重启后 `RegionSpoof` 仍会匹配 `IOPlatformExpertDevice` 加载，而旧版仅检查磁盘路径导致将其误判为原生 `LL/A` 并隐藏清理入口。
+
+### 验证方式
+- 在隔离 worktree 执行完整 `bash build.sh`（29 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量三语 UI 单测 + Universal 2 验签）、显式 `-AppleLanguages '(en)'` / `'(ja)'` / `'(zh-Hans)'` 三套系统 Locale 交叉验证 `ui-tests` 及 `python3 Tools/loop/audit_repo.py --ci` 全绿。
 
 ---
 
