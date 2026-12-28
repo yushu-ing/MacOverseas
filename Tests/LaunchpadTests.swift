@@ -50,11 +50,9 @@ private func precondition(
             let wxImg = FeedbackAssetLoader.qrImage(named: "qr-wechat-mp", ext: "jpg")
             let bridgeIcon = FeedbackAssetLoader.bundledImage(named: "icon-multi-ai-bridge", ext: "png")
             let authorAvatar = FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg")
-            let chuupiAvatar = FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png")
-            let studioLogo = FeedbackAssetLoader.bundledImage(named: "icon-studio-yushu", ext: "png")
             let socialIcons = ["icon-social-wechat", "icon-social-bilibili", "icon-social-x", "icon-social-qq"]
                 .compactMap { FeedbackAssetLoader.bundledImage(named: $0, ext: "png") }
-            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil && authorAvatar != nil && chuupiAvatar != nil && studioLogo != nil && socialIcons.count == 4, "bundled QR, multi-AI bridge, dual avatars, studio logo & social dock assets must load")
+            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil && authorAvatar != nil && socialIcons.count == 4, "bundled QR, multi-AI bridge, Xiaoyu author avatar & social dock assets must load")
             let qqCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-qq-channel.png"))!
             let wxCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-wechat-mp.jpg"))!
             let qqDecoded = (qrDetector.features(in: qqCI) as? [CIQRCodeFeature])?.compactMap(\.messageString) ?? []
@@ -71,6 +69,7 @@ private func precondition(
         let measureRecoveryNoticeHeight: (String) -> CGFloat = { text in
             let tf = NSTextField(wrappingLabelWithString: text)
             tf.font = .systemFont(ofSize: 12.5, weight: .regular)
+            tf.alignment = .center
             return ceil(tf.sizeThatFits(NSSize(width: 362, height: 400)).height)
         }
         for (lang, policyNeedle, sipNeedle) in [
@@ -550,9 +549,21 @@ private func precondition(
         for (tile, id) in zip(tiles, LaunchpadTileID.allCases) {
             precondition(tile.status == chLockedState.status(forTile: id))
         }
+        let scriptTestDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacOverseas-273ScriptTest-\(UUID().uuidString)")
+        app.testCommandScriptDirectory = scriptTestDir
+        defer {
+            app.testCommandScriptDirectory = nil
+            try? FileManager.default.removeItem(at: scriptTestDir)
+        }
+
         precondition(tiles[2].status == .bridgeOSOnly, "non-27.3 Mac must mark QwenBridge tile as 27.3-only")
+        precondition(app.state!.canDownloadMacOS273Installer, "macOS 27.2.1 CH/A Apple Silicon must enable exact 27.3 Terminal downloader")
         tiles[2].performClick(nil)
         precondition(app.overlay != nil && findButton("启用免 SIP 千问桥接", inside: app.overlay!.body) == nil, "clicking QwenBridge tile on non-27.3 Mac must show concise 27.3-only notice")
+        precondition(findButton("终端下载 27.3", inside: app.overlay!.body) != nil && findButton("改走海外解锁", inside: app.overlay!.body) != nil, "clicking QwenBridge tile on <27.3 CH/A Apple Silicon must offer Terminal 27.3 download and overseas unlock")
+        click("改走海外解锁")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 468, "Overseas Unlock CTA on <27.3 QwenBridge notice must jump directly into 468pt non-27.3 modal")
         click("关闭")
 
         // Clicking Apple Intelligence first opens the 568x364 OS version selector (macOS 27.3 vs. non-27.3 feature differences)
@@ -563,12 +574,53 @@ private func precondition(
         tiles[0].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "Apple Intelligence click must open 568x364 OS version selector first")
         precondition(findButton("选择 macOS 27.3", inside: app.overlay!.body) != nil && findButton("选择非 27.3 版本", inside: app.overlay!.body) != nil, "Version selector must expose both macOS 27.3 and Non-27.3 CTAs")
-        // Choosing macOS 27.3 on a <27.3 CH/A Mac clarifies Software Update now installs 27.3.1+ (bridge blocked) while keeping direct continue & Software Update buttons
-        app.lastOpenedExternalURL = nil
+        // Choosing macOS 27.3 on a <27.3 CH/A Mac offers exact 27.3 Terminal downloader (softwareupdate) + direct Non-27.3 continue
+        app.lastLaunchedCommandScriptURL = nil
         click("选择 macOS 27.3")
-        precondition(findButton("按非 27.3 继续", inside: app.overlay!.body) != nil && findButton("打开软件更新", inside: app.overlay!.body) != nil, "Choosing macOS 27.3 on <27.3 CH/A must offer direct continue + Software Update")
-        click("打开软件更新")
-        precondition(app.lastOpenedExternalURL == "x-apple.systempreferences:com.apple.Software-Update-Settings.extension", "Software Update button must open macOS Software Update settings")
+        precondition(findButton("按非 27.3 继续", inside: app.overlay!.body) != nil && findButton("终端下载 27.3", inside: app.overlay!.body) != nil, "Choosing macOS 27.3 on <27.3 CH/A must offer direct continue + Terminal 27.3 download")
+        click("终端下载 27.3")
+        guard let writtenScriptURL = app.lastLaunchedCommandScriptURL else {
+            fatalError("Terminal 27.3 download button must write and launch .command script")
+        }
+        precondition(writtenScriptURL.lastPathComponent == MacOS273InstallerBuilder.scriptFileName, "script filename must be \(MacOS273InstallerBuilder.scriptFileName)")
+        let scriptAttrs = try FileManager.default.attributesOfItem(atPath: writtenScriptURL.path)
+        let scriptPerm = (scriptAttrs[.posixPermissions] as? NSNumber)?.intValue ?? 0
+        precondition(scriptPerm == 0o700, "generated .command script must be owner-only executable (0700), got \(String(scriptPerm, radix: 8))")
+        let scriptBody = try String(contentsOf: writtenScriptURL, encoding: .utf8)
+        precondition(scriptBody.contains("/usr/bin/caffeinate -i /usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer"), "generated .command script must run caffeinate + official softwareupdate 27.3 fetch")
+        precondition(findButton("复制命令", inside: app.overlay!.body) != nil, "post-launch confirmation notice must expose Copy Command fallback")
+        click("复制命令")
+        precondition(board.string(forType: .string) == MacOS273InstallerBuilder.cliCommand, "Copy Command button must copy exact softwareupdate 27.3 command")
+        precondition(findButton("已复制命令", inside: app.overlay!.body) != nil, "Copy Command button must confirm copied state")
+        click("好的")
+        precondition(app.overlay == nil, "OK button on Terminal download confirmation notice must dismiss overlay")
+
+        // Verify symlink-replacement safety & bash -n syntax validity across all 3 languages (zh-Hans / ja / en)
+        let decoyTarget = scriptTestDir.appendingPathComponent("decoy-target.txt")
+        try "untouched".write(to: decoyTarget, atomically: true, encoding: .utf8)
+        try? FileManager.default.removeItem(at: writtenScriptURL)
+        try FileManager.default.createSymbolicLink(at: writtenScriptURL, withDestinationURL: decoyTarget)
+        for lang in [AppLanguage.zhHans, .ja, .en] {
+            let langScriptURL = try MacOS273InstallerBuilder.writeCommandScript(to: scriptTestDir, language: lang)
+            let bashCheck = Process()
+            bashCheck.executableURL = URL(fileURLWithPath: "/bin/bash")
+            bashCheck.arguments = ["-n", langScriptURL.path]
+            let errPipe = Pipe()
+            bashCheck.standardError = errPipe
+            try bashCheck.run()
+            bashCheck.waitUntilExit()
+            let errText = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            precondition(bashCheck.terminationStatus == 0, "generated 27.3 .command script failed bash -n in \(lang): \(errText)")
+            let content = try String(contentsOf: langScriptURL, encoding: .utf8)
+            precondition(content.contains("softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer"), "missing exact 27.3 softwareupdate command in \(lang)")
+            precondition(content.contains("MAJOR") && content.contains("FREE_GB"), "missing version and disk-space guards in \(lang)")
+        }
+        let decoyText = try String(contentsOf: decoyTarget, encoding: .utf8)
+        precondition(decoyText == "untouched", "writeCommandScript must atomically replace symlinks without writing through them")
+
+        // Verify Non-27.3 continue path from the same upgrade notice still routes directly to 468pt modal
+        tiles[0].performClick(nil)
+        click("选择 macOS 27.3")
         click("按非 27.3 继续")
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: app.overlay!.body) == nil, "Continue CTA must route directly into pure 2-card non-27.3 modal")
         click("关闭")
@@ -1516,6 +1568,59 @@ private func precondition(
                 }
             }
         }
+        // Verify exact macOS 27.3 downloader gating & trilingual zero-truncation/zero-clipping across all notice surfaces
+        let pre151CH = makeSnapshot(region: .chinaMainland(code: "CH/A"), osVersionString: "Version 14.8.10 (Build 23J643)", kextDisabled: false)
+        let intelPre273CH = makeSnapshot(region: .chinaMainland(code: "CH/A"), isArm64: false, osVersionString: "Version 27.2.1 (Build 26B131)", kextDisabled: false)
+        precondition(LaunchpadState(snapshot: chLockedSIP, manualConfirmed: []).canDownloadMacOS273Installer, "27.2.1 CH/A arm64 must allow 27.3 downloader")
+        precondition(LaunchpadState(snapshot: pre151CH, manualConfirmed: []).canDownloadMacOS273Installer, "14.8.10 CH/A arm64 must allow 27.3 downloader")
+        precondition(!LaunchpadState(snapshot: qwenCHLocked, manualConfirmed: []).canDownloadMacOS273Installer, "exact 27.3 must not offer 27.3 downloader")
+        precondition(!LaunchpadState(snapshot: snap2731Pending, manualConfirmed: []).canDownloadMacOS273Installer, "27.3.1+ must never offer 27.3 downloader (no in-place downgrade)")
+        precondition(!LaunchpadState(snapshot: overseasPendingPre273, manualConfirmed: []).canDownloadMacOS273Installer, "overseas <27.3 Mac must not offer 27.3 downloader")
+        precondition(!LaunchpadState(snapshot: intelPre273CH, manualConfirmed: []).canDownloadMacOS273Installer, "Intel <27.3 Mac must not offer 27.3 downloader")
+
+        func assertNoticeFitsCleanly(_ body: NSView, lang: AppLanguage, label: String) {
+            body.layoutSubtreeIfNeeded()
+            for tf in collectSubviews(of: NSTextField.self, inside: body) where !tf.isHidden && !tf.stringValue.isEmpty {
+                let neededH = ceil(tf.sizeThatFits(NSSize(width: tf.frame.width, height: 240)).height)
+                precondition(neededH <= tf.frame.height, "\(label) text clipped vertically in \(lang): \(neededH)px > \(tf.frame.height)px")
+            }
+            for btn in collectSubviews(of: LaunchActionButton.self, inside: body) where btn.frame.height >= 30 {
+                let font = btn.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+                let tw = ceil((btn.title as NSString).size(withAttributes: [.font: font]).width)
+                let avail = btn.bounds.width - 20
+                precondition(tw <= avail + 1, "\(label) button truncated in \(lang): '\(btn.title)' \(tw)px > \(avail)px")
+            }
+        }
+        for (lang, dlBtn, copyBtn, okBtn, closeTitle) in [
+            (AppLanguage.zhHans, "终端下载 27.3", "复制命令", "好的", "关闭"),
+            (AppLanguage.ja, "27.3 を端末取得", "コマンドコピー", "OK", "閉じる"),
+            (AppLanguage.en, "Download 27.3", "Copy Command", "OK", "Close"),
+        ] {
+            AppLanguageManager.withLanguage(lang) {
+                app.apply(snapshot: chLockedSIP, confirmed: [])
+                tiles[2].performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-273-upgrade")
+                findButton(dlBtn, inside: app.overlay!.body)!.performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "273-download-launched")
+                let launchedDetailFields = collectSubviews(of: NSTextField.self, inside: app.overlay!.body).filter { $0.alignment == .center && $0.stringValue.contains("27.3") && $0.frame.height >= 54 }
+                precondition(!launchedDetailFields.isEmpty, "273-download-launched must render a centered detail field sized to centered wrap metrics in \(lang)")
+                findButton(copyBtn, inside: app.overlay!.body)!.performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "273-download-copied")
+                findButton(okBtn, inside: app.overlay!.body)!.performClick(nil)
+
+                app.apply(snapshot: pre151CH, confirmed: [])
+                tiles[2].performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-pre151")
+                precondition(findButton(dlBtn, inside: app.overlay!.body) != nil && findButton(closeTitle, inside: app.overlay!.body) != nil, "macOS 14.8 CH/A bridgeOSOnly must offer 27.3 download + Close (no overseas AI CTA below 15.1) in \(lang)")
+                click(closeTitle)
+
+                app.apply(snapshot: intelPre273CH, confirmed: [])
+                tiles[2].performClick(nil)
+                assertNoticeFitsCleanly(app.overlay!.body, lang: lang, label: "bridgeOSOnly-intel")
+                precondition(findButton(dlBtn, inside: app.overlay!.body) == nil, "Intel <27.3 CH/A must not offer 27.3 Terminal download in \(lang)")
+                click(closeTitle)
+            }
+        }
         // Restore uncommitted 27.3 CH/A snapshot for subsequent route-guide assertions
         app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
         rootView.layoutSubtreeIfNeeded()
@@ -2436,21 +2541,27 @@ private func precondition(
             app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
             click(lang == .zhHans ? "好的" : "OK")
 
-            // 4) Upgraded About modal (dual avatars + 4 social dock + yushu.ing hero + 5 project rows + full-width Yushu Shop support banner) zero truncation & copy actions
+            // 4) Touyin-website-style About Author modal (single Xiaoyu avatar + Bilibili UP badge + topics + full-width 4-col social dock + Yushu Shop amber banner + action pills)
             app.showAbout()
-            guard let aboutBody = app.overlay?.body else { fatalError("expected upgraded About modal in \(lang)") }
+            guard let aboutBody = app.overlay?.body else { fatalError("expected Touyin-style About modal in \(lang)") }
             aboutBody.layoutSubtreeIfNeeded()
             precondition(aboutBody.frame.width == 616 && aboutBody.frame.height == 372, "About modal must fit 700x396 main window cleanly at 616x372 in \(lang)")
             let avatarBtns = collectSubviews(of: AboutAvatarButton.self, inside: aboutBody)
-            let heroBtns = collectSubviews(of: AboutWebsiteHeroButton.self, inside: aboutBody)
+            let biliBadges = collectSubviews(of: AboutBiliBadgeView.self, inside: aboutBody)
+            let topicPills = collectSubviews(of: AboutTopicPillView.self, inside: aboutBody)
             let shopBtns = collectSubviews(of: AboutShopBannerButton.self, inside: aboutBody)
             let dockBtns = collectSubviews(of: AboutSocialDockButton.self, inside: aboutBody)
             let linkRows = collectSubviews(of: AboutLinkRowButton.self, inside: aboutBody)
-            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 5, "About modal must render 2 avatars, 1 prominent website hero, 1 studio shop support banner, 4 social dock buttons and 5 project/contact rows in \(lang)")
+            let aboutTexts = collectSubviews(of: NSTextField.self, inside: aboutBody).map(\.stringValue).joined(separator: "\n")
+            precondition(avatarBtns.count == 1 && biliBadges.count == 1 && topicPills.count == 2 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.isEmpty, "About modal must render single Xiaoyu avatar, 1 Bilibili UP badge, 2 topic pills, 4 social dock buttons, 1 Yushu Shop banner and 0 legacy link rows in \(lang)")
+            precondition(!aboutTexts.contains("橘皮阿一") && !aboutTexts.contains("Chuupiayi") && !aboutTexts.contains("sanvalleys"), "About modal must not contain removed Chuupiayi name or contact info in \(lang)")
+            precondition(aboutTexts.contains("UID: 82363089"), "About modal must show Xiaoyu UID in \(lang)")
             assertNoModalButtonTruncation(lang, "about")
-            for hero in heroBtns {
-                precondition(hero.heroTitleDisplayWidth >= hero.heroTitleNeededWidth, "About website hero title truncated in \(lang): \(hero.heroTitleNeededWidth)px > \(hero.heroTitleDisplayWidth)px")
-                precondition(hero.heroCTADisplayWidth >= hero.heroCTANeededWidth, "About website hero CTA truncated in \(lang): \(hero.heroCTANeededWidth)px > \(hero.heroCTADisplayWidth)px")
+            for badge in biliBadges {
+                precondition(badge.badgeDisplayWidth >= badge.badgeNeededWidth, "About Bilibili UP badge truncated in \(lang): \(badge.badgeNeededWidth)px > \(badge.badgeDisplayWidth)px")
+            }
+            for topic in topicPills {
+                precondition(topic.topicDisplayWidth >= topic.topicNeededWidth, "About topic pill truncated in \(lang): \(topic.topicNeededWidth)px > \(topic.topicDisplayWidth)px")
             }
             for shop in shopBtns {
                 precondition(shop.shopTitleDisplayWidth >= shop.shopTitleNeededWidth, "About shop banner title truncated in \(lang): \(shop.shopTitleNeededWidth)px > \(shop.shopTitleDisplayWidth)px")
@@ -2460,21 +2571,31 @@ private func precondition(
                 precondition(shop.shopCTADisplayWidth >= shop.shopCTANeededWidth, "About shop banner CTA truncated in \(lang): \(shop.shopCTANeededWidth)px > \(shop.shopCTADisplayWidth)px")
             }
             for dock in dockBtns {
+                precondition(dock.dockTitleDisplayWidth + 1 >= dock.dockTitleNeededWidth, "About social dock title truncated in \(lang): \(dock.dockTitleNeededWidth)px > \(dock.dockTitleDisplayWidth)px")
                 precondition(dock.dockSubDisplayWidth + 1 >= dock.dockSubNeededWidth, "About social dock subtitle truncated in \(lang): \(dock.dockSubNeededWidth)px > \(dock.dockSubDisplayWidth)px")
             }
-            for row in linkRows {
-                precondition(row.titleDisplayWidth >= row.titleNeededWidth, "About link row title truncated in \(lang): '\(row.rowTitle)' needs \(row.titleNeededWidth)px > \(row.titleDisplayWidth)px")
-                precondition(row.metaDisplayWidth >= row.metaNeededWidth, "About link row meta truncated in \(lang): '\(row.rowMeta)' needs \(row.metaNeededWidth)px > \(row.metaDisplayWidth)px")
+            let actionButtons = collectSubviews(of: LaunchActionButton.self, inside: aboutBody)
+                .filter { $0.frame.minY >= 295 }
+                .sorted { $0.frame.minX < $1.frame.minX }
+            precondition(actionButtons.count == 4, "About modal bottom action strip must render 4 pills in \(lang), got \(actionButtons.count)")
+            for i in 1..<actionButtons.count {
+                precondition(actionButtons[i].frame.minX >= actionButtons[i - 1].frame.maxX + 6, "About bottom action pills overlapped in \(lang)")
             }
             dockBtns[0].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorWechatAccount, "About WeChat dock must copy 小宇黑科技")
             dockBtns[3].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorQQNumber, "About QQ dock must copy 1362771823")
             app.lastOpenedExternalURL = nil
-            avatarBtns[1].performClick(nil)
-            precondition(app.lastOpenedExternalURL == LocalSystemInspector.chuupiXProfileURL && LocalSystemInspector.chuupiXProfileURL == "https://x.com/sanvalleys", "Clicking Chuupiayi avatar in About modal must open https://x.com/sanvalleys in \(lang)")
-            linkRows[4].performClick(nil)
-            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
+            avatarBtns[0].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.authorBilibiliURL, "Clicking Xiaoyu avatar in About modal must open Bilibili profile in \(lang)")
+            app.lastOpenedExternalURL = nil
+            actionButtons[0].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.projectHomeURL, "Clicking GitHub pill in About modal must open project repo in \(lang)")
+            app.lastOpenedExternalURL = nil
+            actionButtons[1].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.studioWebsiteURL, "Clicking Studio Website pill in About modal must open yushu.ing in \(lang)")
+            actionButtons[2].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email pill must copy hi@yushu.ing in \(lang)")
             click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
 
             // 5) Star Support modal -> Software Idea / Request modal (jpay38324@yushu.ing): zero truncation, copy email, pre-filled mailto URL & back to Star Support

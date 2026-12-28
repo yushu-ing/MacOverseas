@@ -2,6 +2,70 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **三语 README 折叠 FAQ 补充 iPhone / iPad（iOS / iPadOS）适用边界说明（Refs #46，Loop 3 周日高频聚类）**：基于近 7 天多渠道高频咨询（GitHub Issue #46、公众号留言与 X 提问共 4 次），在 `README.md` / `README.ja.md` / `README.en.md` 折叠 FAQ 明确说明本项目专注原生 macOS、暂不推出 iOS / iPadOS 版及沙盒限制原因，并提示 Apple News 代理域名清单在移动端同样适用。
+
+---
+
+## [1.4.7] - 2026-12-26
+### 更新内容
+- **修复英文系统 Locale 下日文提示弹窗（`showNotice`）垂直裁切与主干 CI 失败**：`showNotice` 预测量多行正文高度时与实际渲染保持一致的居中对齐（`alignment = .center`），彻底消除 `macOS 27.3` 终端下载提示等弹窗在英文系统字体回退下日文多折一行被底部裁切的问题（修复 `v1.4.6` CI Run `#51780587342`），并同步收紧三语/多系统 Locale 零裁切回归单测与错题本 `L-011`。
+
+### 修改内容
+- `Sources/main.swift`：`showNotice(...)` 为预测量 `measureField` 显式设置 `alignment = .center` 并与测试一致采用 `240pt` 测量上限，使动态弹窗高度与 `body.addText(..., alignment: .center)` 实际折行完全一致。
+- `Tests/LaunchpadTests.swift`：`measureRecoveryNoticeHeight` 同步设置 `tf.alignment = .center`，收紧 `assertNoticeFitsCleanly` 为严格 `neededH <= tf.frame.height` 零裁切断言，并补充 `pre151` / `intel` 提示弹窗与居中测量校验。
+- `.agent/LESSONS.md`：记录 `L-011`（多行 `NSTextField` 预测量须与实际 `alignment` 一致并覆盖英文系统 Locale 交叉验测）。
+
+### 原因与踩坑
+- `v1.4.6`（`b5b2a38`）在中文开发机通过全部测试，但在英文系统 Locale 的 GitHub Actions `macos-26` CI（Run `#51780587342`）报 `273-download-launched text clipped vertically in ja: 90.0px > 79.0px`；经 `-AppleLanguages '(en)'` 本地精准复现，根因为 `showNotice` 的临时 `measureField` 使用默认 `.natural` 对齐测得 `75px`（5 行），而 `addText` 默认 `.center` 对齐在英文 Locale 日文字体回退下折为 `90px`（6 行）。
+
+### 验证方式
+- 在隔离 worktree 运行 `bash build.sh /tmp/MacOverseas-loop3-verify.app`、显式以 `-AppleLanguages '(en)'` / `'(ja)'` / `'(zh-Hans)'` 三套系统 Locale 全量运行 `ui-tests` 均通过，并经 `audit_repo.py --ci`、`check_automerge_policy.py --strict` 与 GitHub Actions `macos-26` CI 验证绿灯。
+
+---
+
+## [1.4.6] - 2026-12-25
+### 更新内容
+- **内置低版本（`< 27.3`）国行 Apple Silicon 精准升级至 `macOS 27.3 (26C62)` 的官方终端下载脚本（中/日/英三语）**：
+  - 在「Apple 智能」版本对比弹窗（低版本国行点选「选择 macOS 27.3」）与「Siri 使用任何模型（`27.3 专有`）」弹窗中，为运行 `macOS 11.0–27.2.x` 的国行 Apple Silicon 机型内置 **「终端下载 27.3」** 按钮（不新增首页入口，且对 `27.3`、`27.3.1+`、外版与 Intel 机型严格隐藏防误触）；
+  - 点击后以 `0700` 原子防符号链接方式写入 `~/Library/Caches/MacOverseas/download-macos-27.3.command` 并直接通过 `Terminal.app` 启动（零 TCC 自动化弹窗、零额外提权），脚本内置架构提示、版本防降级拦截、35 GB 磁盘空间检查、`caffeinate -i` 防休眠与苹果官方 `/usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer`（下载完自动弹出安装器），完成后醒目提醒关闭「自动安装 macOS 更新」以防自动升至 `27.3.1`，并附带「复制命令」一键兜底。
+
+### 修改内容
+- `Sources/LaunchpadLogic.swift`：新增 `LaunchpadState.canDownloadMacOS273Installer` 精准门控与 `MacOS273InstallerBuilder`（三语 `.command` 脚本生成与 `0700` 原子写入防符号链接落盘）。
+- `Sources/main.swift`：新增 `launchMacOS273Downloader()`（优先通过 `NSWorkspace` 唤起系统 `Terminal.app` 执行 `.command` 并展示确认/复制命令兜底弹窗），接入 `handleAppleIntelligenceVersionChoice(.macOS273Exact)` 与 `openQwenBridgeTile()`（`.bridgeOSOnly`）。
+- `Tests/LaunchpadTests.swift`、`README.md`、`README.ja.md`、`README.en.md`：新增全量门控真值表、`0700` 权限与防符号链接替换单测、三语生成脚本 `bash -n` 语法校验、点击/复制与三语零截断零裁切 UI 回归单测，并同步三语 README FAQ 说明。
+
+### 原因与踩坑
+- 系统设置「软件更新」现已直接推送 `macOS 27.3.1+`（本地 CA 千问桥接失效），而 macOS 的延迟更新描述文件（`.mobileconfig`）在个人未监管 Mac 上不可用；调用系统原生 `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer` 实测免 `sudo` 且苹果官方签名仍有效，可让低版本用户无损精准升至 `27.3 (26C62)`。
+- 脚本生成英文字符串时避免在双引号 `echo` 内嵌套未转义双引号，并通过单测对中/日/英三语脚本逐一执行 `/bin/bash -n` 保证语法零失误。
+
+### 验证方式
+- 运行完整 `bash build.sh /tmp/MacOverseas-verify.app`（28 项 Core/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 含三语 `.command` `bash -n`/权限/防符号链接/零截断单测 + Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量通过。
+
+---
+
+## [1.4.5] - 2026-12-25
+### 更新内容
+- **重构「关于作者」弹窗为投音官网（`touyin.xiaoyuboi.com/#author`）同款单栏卡片布局，并彻底移除橘皮阿一头像与联系方式（中/日/英三语）**：
+  - 将原双栏布局改为单栏纵向排布（保持 `616×372` 紧凑适配 `700×396` 主窗体）：顶部左上角加入淡粉径向氛围光与 **小宇单圆形头像**（点击直达 B 站主页），右侧依次呈现 `关于作者 · Mac解锁助手 vX.Y.Z`、**`小宇`** + 粉色 **`B 站 UP 主`** 徽章、`独立开发者 · UID: 82363089`、个人简介及 `# AI` / `# 自媒体` 话题标签；
+  - 中部升级为全宽 4 列 Apple Dock 社交栏（公众号 `小宇黑科技` / B 站 / X `@xiaoyuboi` / QQ 一键复制，`36×36` 图标更舒展）并保留下方全宽暖琥珀 **宇数小店（`shop.xiaoyu.ing`）** 支持横幅；
+  - 底部以原生分割线衔接自适应零截断操作胶囊栏（`GitHub 主页 ↗`、`宇数官网 ↗`、`联系邮箱 hi@yushu.ing` 一键复制与右侧 `检查更新`）及单行版权/开源致谢页脚；
+  - 彻底移除橘皮阿一头像资源（`Resources/chuupi-avatar.png`）、X 主页链接（`chuupiXProfileURL`）、顶栏提示词及废弃组件 `AboutWebsiteHeroButton` 与未引用资产 `Resources/icon-studio-yushu.png`（遵循 `L-007`）。
+
+### 修改内容
+- `Sources/LaunchpadViews.swift`：新增 `AboutAmbientGlowView`、`AboutBiliBadgeView`、`AboutTopicPillView`，升级 `AboutSocialDockButton` 全宽大尺寸布局与 `AboutShopBannerButton` 54pt 纵向居中，清理废弃 `AboutWebsiteHeroButton`。
+- `Sources/main.swift`、`Sources/CompanionCore.swift`：重写 `showAbout()` 为投音官网单栏结构，更新顶栏 `aboutButton` 三语悬停提示并移除 `chuupiXProfileURL`。
+- `build.sh`、`Resources/`、`Tests/LaunchpadTests.swift`：删除 `Resources/chuupi-avatar.png` 与 `Resources/icon-studio-yushu.png` 及打包复制项，升级三语「关于作者」单测（校验单头像、零橘皮阿一残留、B 站徽章/话题标签/4 列 Dock/宇数小店/4 枚底栏胶囊零截断与全部点击/复制行为）。
+
+### 原因与踩坑
+- 离线 `@2x` 浅色/深色实机渲染验收中发现：直接对动态系统色调用 `NSColor.labelColor.withAlphaComponent(0.88)` 会在当前线程暗色外观下冻结为静态白字，导致浅色模式下简介文字近乎不可见；同时直接取 `NSColor.separatorColor.cgColor` 也会固化分割线颜色。改为 `NSColor(name:)` 动态外观回调与原生 `NSBox(boxType: .separator)` 后，浅色与深色模式均保持高对比度清晰可读。
+
+### 验证方式
+- 重新执行完整 `bash build.sh /tmp/MacOverseas-verify.app`（28 项 Core/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量三语单测 + Universal 2 验签）、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`），并离线渲染中/日/英浅色与深色 `@2x` 实机截图目视复核通过。
+
+---
+
 ## [1.4.4] - 2026-12-25
 ### 更新内容
 - **重构「Apple 智能」前置系统版本对比弹窗为「`macOS 27.3`」vs「`非 27.3 版本`」（中/日/英三语）**：
@@ -12,8 +76,10 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 在「Apple 智能」版本对比弹窗、步骤卡片（`ai.step1` / `gpt.step0`）、恢复模式 3 步引导及「Siri 使用任何模型」`27.3.1+` 受限/待清理弹窗中，明确标示 `macOS 27.3.1+` 本地 CA 千问桥接已失效且**单纯关闭 SIP 也无法恢复**，并直通内置 **半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof`** 海外版 Apple 智能与原生 ChatGPT 解决方案；
   - 清理代码、三语 README 与网页指南中残留的 `macOS 27.3+` 千问桥接措辞，统一收紧为 `macOS 27.3 (26C62)` 限定（含英文瓷砖 `.bridgeOSOnly` 修正为 `27.3 Only`），同步补齐三语 README「系统更新后会失效吗」FAQ 与网页诊断器（`docs/engine.js`）半关 SIP 建议。
 - **精简并聚焦三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 字样，同时在首屏精炼展示全部 8 大核心解锁功能与免密码只读/芯片边界说明，并同步修正 `README.ja.md` 语言切换路径说明。
+- **错题本三振升规 `L-002` → `AGENTS.md` 永久门禁 `P-001`（Loop 3）**：复盘 `2026-12-24` 顶栏新增「关于作者」胶囊收回 `700×396` 窗体时因跨语种固定宽度导致英文 `macos-26` CI `ui-tests` 截断崩溃（Run `#51544417103` → PR #38 `d79f819`），确认 `L-002` 已达 `3/3` 个不同日期（`2026-12-16` / `2026-12-18` / `2026-12-24`），按三振升规机制将其升级写入 `AGENTS.md` §7 永久门禁并标记 `.agent/LESSONS.md` 为 `promoted`。
 
 ### 修改内容
+- `AGENTS.md`、`.agent/LESSONS.md`：将 `L-002` 升规写入 `AGENTS.md` §7「已升规永久门禁（`P-001`）」，覆盖自适应测量布局 `layoutTopbarPills()`、三语 + 多系统 Locale 严格零截断校验与 `-O` 友好诊断 `precondition`，并将 `.agent/LESSONS.md` 对应条目标记为 `status: promoted`（`3/3`）。
 - `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`、`Sources/main.swift`：更新 `27.3.1+` 体检说明、版本对比卡、步骤指引、受限弹窗与恢复模式标题/说明，凸显半关 SIP（`--without kext`）海外版方案与「单纯关 SIP 无法恢复千问桥接」，修正英文 `.bridgeOSOnly` 标签为 `27.3 Only`。
 - `README.md`、`README.ja.md`、`README.en.md`、`docs/index.html`、`docs/llms.txt`、`docs/engine.js`：统一将千问桥接版本标注收紧为 `27.3 (26C62)`，补充 `27.3.1+` 半关 SIP 海外版方案与关 SIP 边界说明；精简顶部 Hero 文案与徽章栏。
 - `Tests/main.swift`、`Tests/LaunchpadTests.swift`：补充 `27.3.1+` 半关 SIP 引导、关 SIP 边界与英文 `27.3 Only` 回归单测。

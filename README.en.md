@@ -30,7 +30,7 @@ Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any A
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.4-EA580C?style=flat-square" alt="Version v1.4.4" />
+  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@ Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any A
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.4/MacOverseas-1.4.4-macOS-Universal.dmg"><img src="assets/btn-download-en.png" alt="Download Latest Release v1.4.4 (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download-en.png" alt="Download Latest Release v1.4.7 (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 All Releases / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web Guide](https://yushu-ing.github.io/MacOverseas/) · [🌍 Who Is It For?](#who-is-macoverseas-for) · [✨ 8 Scenarios](#8-launchpad-scenarios--one-click-restore) · [🚀 Quick Start](#quick-start) · [🛡 Permissions & Privacy](#permissions-risks-and-privacy) · [💬 Feedback](#feedback-and-community)
@@ -120,7 +120,7 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 
 ## Quick Start
 
-1. Download the latest `MacOverseas-1.4.4-macOS-Universal.dmg` using the button above (or grab the `.zip` + SHA-256 checksums on **[Releases](https://github.com/yushu-ing/MacOverseas/releases)**) and drag the app into `Applications`.
+1. Download the latest `MacOverseas-1.4.7-macOS-Universal.dmg` using the button above (or grab the `.zip` + SHA-256 checksums on **[Releases](https://github.com/yushu-ing/MacOverseas/releases)**) and drag the app into `Applications`.
 2. Approve first launch using the Gatekeeper steps above. MacOverseas immediately runs a **password-free, read-only check** showing your hardware region (`CH/A` / spoofed / overseas), macOS compatibility, 6-axis network purity, and status of all 8 tiles.
 3. **Switching Languages:** MacOverseas automatically follows your macOS language (defaulting to **English** for all non-Chinese/Japanese locales). Open **`…` → Language** (or **Actions → Language** in the menu bar) anytime to hot-switch between **English / 简体中文 / 日本語** or return to **Follow System** without restarting.
 4. **Unlocking Apple News / Global Maps / Spotlight & Weather (Zero SIP):** Just click the tile and follow the one-click region/location prompt — no SIP changes, no kexts, and your macOS UI stays in your language.
@@ -139,11 +139,11 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 ## Frequently Asked Questions (FAQ)
 
 <details>
-<summary>Click to expand: Troubleshooting, research notes & safety FAQ (macOS 27.3.1+ Qwen Bridge System Root TLS block / No-CN-phone sign-in / Why native ChatGPT can't be swapped zero-SIP yet & call for contributors / Apple News "Feed Unavailable" / ChatGPT sign-in / Does rebooting reset it / Overseas & Japan Mac safety / "Details…" missing / Legacy uchg unlock failure / External SSD / Warranty / Timezone / macOS updates)</summary>
+<summary>Click to expand: Troubleshooting, research notes & safety FAQ (macOS 27.3.1+ Qwen Bridge System Root TLS block / No-CN-phone sign-in / Why native ChatGPT can't be swapped zero-SIP yet & call for contributors / Apple News "Feed Unavailable" / ChatGPT sign-in / Does rebooting reset it / Overseas & Japan Mac safety / "Details…" missing / Legacy uchg unlock failure / iPhone & iPad support / External SSD / Warranty / Timezone / macOS updates)</summary>
 
 - **Why does "Any AI for Siri (Qwen Bridge)" fail sign-in (`Code 4`) or report Siri unavailable after updating to `macOS 27.3.1 (26C91)`+?**  
   - **Confirmed OS-level change (#35):** Starting in `macOS 27.3.1 (26C91)` and `iOS 27.3.1 (24C101)` (released Dec 21, 2026), Apple updated `com.apple.anvil` (`HTTPClient`) to strictly require TLS chains anchored to a built-in read-only **System Root** (`Rejecting TLS chain not anchored to a system root`, error `-999`). Even when the local CA is trusted in System Keychain and the WebView sign-in sheet succeeds, both OAuth token exchange (`SiriPreferenceExtension` → `oauth2-open.qianwen.com`) and post-login Siri inference (`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`) are rejected by the OS.
-  - **Honest boundary, SIP-off note & `27.3.1+` solution:** `SystemRootCertificates.keychain` is protected by SSV and SIP, so **neither an app update nor simply disabling SIP (`csrutil disable`) makes a local CA count as a built-in System Root** (breaking SSV or disabling AMFI breaks macOS OTA updates and Apple Intelligence PCC and will never be shipped here; Zero-SIP Qwen Bridge works **only on `macOS 27.3 (26C62)`**). (1) If you already installed the bridge before updating to `27.3.1+`, click **Stop & Remove** in Bridge Settings or **Restore (`⌘0`)** to return to official Qwen; (2) **do not downgrade to `27.3`** (`27.3.1` patches critical BoringSSL security issues including `CVE-2026-114015`); (3) **`macOS 27.3.1+` `CH/A` solution:** use the **Apple Intelligence** tile's built-in **half-SIP (`csrutil enable --without kext`, not full SIP off) + `RegionSpoof`** route to switch to the overseas track (`LL/A`) and run Global Apple Intelligence + native ChatGPT without relying on local-CA MITM.
+  - **Honest boundary, SIP-off note & `27.3.1+` solution:** `SystemRootCertificates.keychain` is protected by SSV and SIP, so **neither an app update nor simply disabling SIP (`csrutil disable`) makes a local CA count as a built-in System Root** (breaking SSV or disabling AMFI breaks macOS OTA updates and Apple Intelligence PCC and will never be shipped here; Zero-SIP Qwen Bridge works **only on `macOS 27.3 (26C62)`**). (1) If you already installed the bridge before updating to `27.3.1+`, click **Stop & Remove** in Bridge Settings or **Restore (`⌘0`)** to return to official Qwen; (2) **do not downgrade to `27.3`** (`27.3.1` patches critical BoringSSL security issues including `CVE-2026-114015`); (3) **Upgrading a pre-`27.3` China Apple Silicon Mac to exact `27.3 (26C62)`:** the **Apple Intelligence OS selector → macOS 27.3** and **Any AI for Siri (`27.3 Only`)** notices include a built-in **Download 27.3** launcher that runs Apple's official `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer` in Terminal (~18 GB, auto-launches the installer; turn off **Install macOS updates** afterward to stay on `27.3`); (4) **`macOS 27.3.1+` `CH/A` solution:** use the **Apple Intelligence** tile's built-in **half-SIP (`csrutil enable --without kext`, not full SIP off) + `RegionSpoof`** route to switch to the overseas track (`LL/A`) and run Global Apple Intelligence + native ChatGPT without relying on local-CA MITM.
 - **Can I use "Any AI for Siri" without a China Mainland (`+86`) phone number? And how can overseas Macs try it right now?**  
   - **Dual-Mode Sign-In (No `+86` Phone Needed):** When MacOverseas's zero-SIP Qwen Bridge is running and you click **Sign In** under System Settings → Qwen, a local chooser opens automatically:
     1. **Instant Local Sign-In (No `+86` Phone Needed):** Completes OAuth 100% locally in one click — no Qwen account, no China phone number, and zero traffic sent to Alibaba.
@@ -166,6 +166,8 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
   On macOS 15+, Apple replaced the old single "Allow" button with **Some system software requires your attention → Details…**. Check: (1) you must click **Install Region Unlock** inside MacOverseas first (`kmutil load` triggers the row); (2) quit System Settings completely (`⌘Q`) and reopen it; (3) make sure the two Recovery Mode steps were done in order (first set **Reduced Security → Allow user management of kernel extensions** in Startup Security Utility, **then** run `csrutil enable --without kext` in Terminal, then reboot); (4) if already approved once, the row disappears — just reboot (the first AuxKC build may auto-reboot twice).
 - **"Unlock & Refresh Eligibility" fails to clear legacy `uchg` locks or Terminal reports `Operation not permitted`?**  
   Older scripts that patched `eligibility.plist` often left `uchg` immutable flags on `/private/var/db/eligibilityd/*` and `/private/var/db/os_eligibility/eligibility.plist`. Under the recommended `csrutil enable --without kext` setup, macOS **SIP Filesystem Protections stay enabled**, so the kernel may reject `chflags nouchg` from normal desktop mode (`Operation not permitted` even with admin rights). Unlock in two steps: (1) grant **Full Disk Access** to Terminal in **System Settings → Privacy & Security → Full Disk Access** and run the `sudo chflags nouchg ...` command copied from the app; (2) if `Operation not permitted` persists, boot into **Recovery Mode → Utilities → Terminal**, temporarily run `csrutil disable`, reboot to desktop to run `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist` (or unlock offline with Data volume mounted in Recovery), then restore `csrutil enable --without kext` in Recovery and click **Recheck**.
+- **Does MacOverseas support iPhone or iPad (iOS / iPadOS)?**  
+  **No, and there are currently no plans for an iOS / iPadOS version.** MacOverseas is built exclusively for native macOS: admin-authorized writes to `locationd` and `countryd` enable persistent, jailbreak-free, hardware-free unlocking on Mac, whereas iOS / iPadOS app sandboxing blocks standard apps from modifying system-level location or country-code caches (if you hit `Feed Unavailable` in Apple News on iPhone/iPad via external tools, the Apple News proxy domain list in the FAQ above applies there too).
 - **Why can't Macs booted from an external SSD enable Apple Intelligence?**  
   Apple's system policy (`EXTERNAL_BOOT_DRIVE`) blocks Apple Intelligence and the ChatGPT Extension on external boot drives even on native US Macs (unrelated to `RegionSpoof.kext`). Boot from the Mac's **internal drive** for Apple Intelligence. All SIP-free features (Apple News, Global Maps, Spotlight & Weather, etc.) still work from external drives.
 - **Does it alter my hardware serial number, void warranty, or break iOS apps on Mac?**  
@@ -232,7 +234,7 @@ After building, copy `dist/Mac解锁助手.app` into `/Applications` to run the 
 To verify a downloaded Release artifact:
 
 ```sh
-shasum -a 256 MacOverseas-1.4.4-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
 ```
 
 </details>

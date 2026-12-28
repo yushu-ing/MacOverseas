@@ -30,7 +30,7 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.4-EA580C?style=flat-square" alt="Version v1.4.4" />
+  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.4/MacOverseas-1.4.4-macOS-Universal.dmg"><img src="assets/btn-download.png" alt="下载最新版本 v1.4.4 (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download.png" alt="下载最新版本 v1.4.7 (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 全部版本 / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 网页版指南](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 大解锁场景](#覆盖的-8-大外区解锁场景) · [🚀 快速上手](#怎么用) · [🛡 权限与隐私](#权限边界风险声明与网络隐私披露) · [💬 问题反馈](#问题反馈与交流)
@@ -108,7 +108,7 @@
 
 ## 怎么用？
 
-1. 点击顶部蓝色按钮直接下载最新版 `MacOverseas-1.4.4-macOS-Universal.dmg`（或在 **[Releases 页面](https://github.com/yushu-ing/MacOverseas/releases)** 获取 `.zip` 压缩包与 SHA-256 校验文件），双击打开镜像后把 **`Mac解锁助手.app`** 拖入「应用程序」。
+1. 点击顶部蓝色按钮直接下载最新版 `MacOverseas-1.4.7-macOS-Universal.dmg`（或在 **[Releases 页面](https://github.com/yushu-ing/MacOverseas/releases)** 获取 `.zip` 压缩包与 SHA-256 校验文件），双击打开镜像后把 **`Mac解锁助手.app`** 拖入「应用程序」。
 2. 按顶部提示放行打开后，应用会**免密码自动完成只读体检**：一眼看清本机区码（国行 `CH/A` / 已伪装 / 外版）、系统版本门槛、网络纯净度与 8 项外区状态。
 3. **仅解锁 Apple News / 国际版地图 / 聚焦与天气**：**无需关闭 SIP**，直接点对应图标按卡片内指引一键切海外定位即可生效。
 4. **国行 `CH/A` 解锁海外 Apple 智能与 ChatGPT 扩展（含 `macOS 27.3.1+` 半关 SIP 方案，仅限 Apple Silicon M 系列，Intel 不支持）**：点击「Apple 智能」卡片（或 `27.3.1+` 受限提示里的「改走海外解锁」），先按内置 3 步恢复模式引导执行**半关 SIP**（`csrutil enable --without kext`，仅放开第三方内核扩展、不关全套 SIP），再回到软件点 **「一键安装国行区码解锁」** 并前往系统设置批准重启；网络或分流规则拿不准时，随时按 `⇧⌘P` 点 **「交给 AI 全搞定」** 打包脱敏诊断交给本机 AI 助手排查。
@@ -127,11 +127,11 @@
 ## 常见问题（FAQ）
 
 <details>
-<summary>点击展开：高频排障与技术说明（macOS 27.3.1+ 千问桥接系统级拦截说明 / 无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 重启后是否要重新弄 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
+<summary>点击展开：高频排障与技术说明（macOS 27.3.1+ 千问桥接系统级拦截说明 / 无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 重启后是否要重新弄 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / iPhone·iPad 支持 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
 
 - **升级到 `macOS 27.3.1 (26C91)` 及以上后，「Siri 使用任何模型（千问桥接）」登录报「无法登录 / Code 4」或已登录后 Siri 报「千问当前不可用」？**  
   - **已实证的系统级限制（#35）**：苹果在 2026 年 12 月 21 日推送的 `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` 中，在底层 `com.apple.anvil`（`HTTPClient`）新增了**仅允许 TLS 证书链锚定到系统内置只读根证书（System Root）**的强校验（`Rejecting TLS chain not anchored to a system root` / `-999`）。即使本机 CA 已受系统钥匙串信任、登录页 WebView 正常完成回调，后续的令牌交换（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与已登录后的 Siri 问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）均会被系统拒绝。
-  - **更新边界、关 SIP 说明与 `27.3.1+` 解决方案**：系统内置根证书库（`SystemRootCertificates.keychain`）受 SSV 与 SIP 只读保护，**无论保留 SIP 开启还是单纯关闭 SIP（`csrutil disable`），本地 CA 都不会被系统认可为内置 System Root，因此无法恢复千问桥接**（强拆 SSV / 关 AMFI 会破坏系统 OTA 与 Apple 智能云端 PCC，本软件绝不采用；免关 SIP 千问桥接目前**仅适用于 `macOS 27.3 (26C62)`**）。① 若已安装桥接并升级到 `27.3.1+`，请在软件 **「安全回退（`⌘0`）」** 或千问桥接页点击 **「停用并彻底清理」** 恢复原生官方千问；② **不建议降级回 `27.3`**（`27.3.1` 修复了 BoringSSL `CVE-2026-114015` 等高危安全漏洞）；③ **`macOS 27.3.1+` 国行解决方案**：改走本软件「Apple 智能」内置的 **「半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof` 区码解锁」**，切回海外轨（`LL/A`）即可在 `27.3.1+` 照常启用**海外版 Apple 智能 + 原生 ChatGPT 扩展**（不依赖本地 CA/MITM）。
+  - **更新边界、关 SIP 说明与 `27.3.1+` 解决方案**：系统内置根证书库（`SystemRootCertificates.keychain`）受 SSV 与 SIP 只读保护，**无论保留 SIP 开启还是单纯关闭 SIP（`csrutil disable`），本地 CA 都不会被系统认可为内置 System Root，因此无法恢复千问桥接**（强拆 SSV / 关 AMFI 会破坏系统 OTA 与 Apple 智能云端 PCC，本软件绝不采用；免关 SIP 千问桥接目前**仅适用于 `macOS 27.3 (26C62)`**）。① 若已安装桥接并升级到 `27.3.1+`，请在软件 **「安全回退（`⌘0`）」** 或千问桥接页点击 **「停用并彻底清理」** 恢复原生官方千问；② **不建议降级回 `27.3`**（`27.3.1` 修复了 BoringSSL `CVE-2026-114015` 等高危安全漏洞）；③ **低版本（`< 27.3`）国行 Apple Silicon 若想精准升至 `27.3 (26C62)`**：软件已在「Apple 智能版本选择 → macOS 27.3」与「Siri 使用任何模型（27.3 专有）」弹窗内置 **「终端下载 27.3」**，一键调用苹果官方 `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer`（约 18 GB，下完自动弹出安装器；升级后请关闭「自动安装 macOS 更新」防止后台滚到 `27.3.1`）；④ **`macOS 27.3.1+` 国行解决方案**：改走本软件「Apple 智能」内置的 **「半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof` 区码解锁」**，切回海外轨（`LL/A`）即可在 `27.3.1+` 照常启用**海外版 Apple 智能 + 原生 ChatGPT 扩展**（不依赖本地 CA/MITM）。
 - **没有中国大陆 `+86` 手机号怎么登录「Siri 使用任何模型」？海外版 Mac 临时想体验怎么办？**  
   - **免手机号双模式登录**：启用本软件的免 SIP 千问桥接后，在系统设置点击「登录千问」会自动弹出本地双选页——**无中国手机号（含海外用户）**直接点 **「免手机号 · 一键本地快捷授权」**，纯本机完成 OAuth 授权且零数据发往阿里；**有中国大陆手机号**并希望保留官方登录态的用户，可点下方 **「使用官方千问登录」** 原样透明透传。
   - **海外版 Mac（`LL/A` / `J/A` 等）免关 SIP 临时反切国区轨**：按 macOS 27.3 官方 `OSEligibility`（`ChinaPolicy`）策略，非国行机器在 `countryd` 定位锁定为 `CN` 且「媒体与购买项目」账单区为 `CN`（或退出媒体与购买项目登录）并重启后可命中千问轨（苹果白名单原生允许 `en-US` / `en-GB` 等英文系统），随后即可配合上述免手机号本地授权使用任意大模型。**注意代价**：停留在国区轨期间会暂时失去 Apple News、国际版苹果地图与外区原生 ChatGPT，且登回外区 App Store 后会被系统切回海外轨，因此目前仅作为海外极客的临时体验方案。
@@ -152,6 +152,8 @@
   macOS 15+ 起不再只显示旧版单个「允许」，而是显示 **「部分系统软件需要你注意才能使用 → 详细信息…」**。若未看到该行，请依次核对：① 必须先在软件内点过 **「一键安装国行区码解锁」**（未触发 `kmutil load` 不会出现）；② 若此前已开着「系统设置」，请先按 **`⌘Q` 完全退出系统设置再重新打开**；③ 确认恢复模式两步**顺序未反**（必须先在「启动安全性实用工具」选「降低安全性」并勾选允许第三方内核扩展，**再**在终端执行 `csrutil enable --without kext`，最后重启）；④ 若此前已经批准过一次，该行会立即消失，直接重启 Mac 即可（首次构建 AuxKC 可能自动重启两次）。
 - **「一键解锁旧锁并刷新资格」提示 `解除 uchg 锁失败` 或终端报 `Operation not permitted`？**  
   此前使用过旧版改 `eligibility.plist` 脚本的机器，常会给 `/private/var/db/eligibilityd/*` 与 `/private/var/db/os_eligibility/eligibility.plist` 遗留 `uchg` 只读锁。按推荐配置使用 `csrutil enable --without kext` 时，macOS 的 **SIP 文件系统保护（Filesystem Protections）仍处于开启状态**，系统内核策略会直接拦截桌面环境下对资格文件执行 `chflags nouchg`（即使输入管理员密码也会报 `Operation not permitted`）。请按以下两步解除：① 先在 **系统设置 → 隐私与安全性 → 完全磁盘访问权限** 中开启「终端」，在终端运行软件复制的 `sudo chflags nouchg ...` 命令；② 若终端仍报 `Operation not permitted`，重启进入 **恢复模式 → 实用工具 → 终端**，临时执行 `csrutil disable` 后重启进桌面跑一次 `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist`（或在恢复模式挂载数据卷后离线解除），解锁完成后再回恢复模式恢复 `csrutil enable --without kext`，回到软件点「重新检测」即可。
+- **支持 iPhone / iPad（iOS / iPadOS）吗？有移动端计划吗？**  
+  **暂不支持，也暂无 iOS / iPadOS 版本计划。** Mac解锁助手专注原生 macOS 端：macOS 上经管理员授权可直接修改底层 `locationd` 与 `countryd` 国家码缓存，实现免越狱、免硬件解锁；而 iOS / iPadOS 沙盒严格隔离，普通 App 无法在设备本机改写系统定位或国家码（若在 iPad / iPhone 上配合外接定位等方案使用 Apple News 仍遇 `Feed Unavailable`，上方 FAQ 中的 Apple News 代理分流域名清单同样适用）。
 - **外置硬盘启动的 Mac 为什么无法开启 Apple 智能 / Siri AI？**  
   Apple 官方系统策略禁止外接启动盘开启 Apple 智能与 ChatGPT 扩展（`EXTERNAL_BOOT_DRIVE`，原生美版 Mac 同样会被拦截，与 `RegionSpoof.kext` 无关），需从 Mac **内置硬盘**启动系统。外置启动盘仍可免 SIP 正常解锁 Apple News、国际版地图、聚焦与天气等其余免 SIP 外区功能。
 - **会修改硬件序列号或影响保修吗？主力机能用吗？与 Mac 运行 iOS App 冲突吗？**  
@@ -216,7 +218,7 @@ bash Tools/package.sh         # 生成 Universal 2 DMG、ZIP 与 SHA-256 校验�
 下载 Release 安装包后可按如下命令核对完整性：
 
 ```sh
-shasum -a 256 MacOverseas-1.4.4-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
 ```
 
 </details>

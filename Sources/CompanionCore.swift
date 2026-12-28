@@ -2258,7 +2258,6 @@ enum LocalSystemInspector {
     static let studioWebsiteURL = "https://yushu.ing"
     static let studioShopURL = "https://shop.xiaoyu.ing"
     static let studioOrgURL = "https://github.com/yushu-ing"
-    static let chuupiXProfileURL = "https://x.com/sanvalleys"
     static let authorBilibiliURL = "https://space.bilibili.com/82363089"
     static let authorWechatAccount = "小宇黑科技"
     static let authorQQNumber = "1362771823"

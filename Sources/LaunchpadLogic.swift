@@ -207,6 +207,16 @@ struct LaunchpadState {
         snapshot.isOnQwenTrackOS && !snapshot.isQwenBridgeBlockedByOS
     }
 
+    /// True when this Apple Silicon China Mainland Mac is below macOS 27.3 (macOS 11.0–27.2.x),
+    /// so it can safely upgrade in place to exact macOS 27.3 (26C62) via Apple's official full installer.
+    var canDownloadMacOS273Installer: Bool {
+        snapshot.isAppleSilicon
+            && snapshot.regionClass.isChinaMainland
+            && !snapshot.isOnQwenTrackOS
+            && !snapshot.isQwenBridgeBlockedByOS
+            && snapshot.osMajorVersion >= 11
+    }
+
     /// True whenever Apple Silicon hardware, macOS >= 15.1, and internal boot disk allow Apple Intelligence,
     /// so the pre-entry macOS 27.3 vs. non-27.3 version selector & feature comparison applies.
     var supportsAppleIntelligenceVersionGuide: Bool {
@@ -1243,5 +1253,235 @@ enum StarPromptCoordinator {
         }
 
         return (nil, next)
+    }
+}
+
+enum MacOS273InstallerBuilder {
+    static let targetVersion = "27.3"
+    static let targetBuild = "26C62"
+    static let scriptFileName = "download-macos-27.3.command"
+    static let cliCommand = "/usr/sbin/softwareupdate --fetch-full-installer --full-installer-version \(targetVersion) --launch-installer"
+
+    /// Generates an interactive, localized `.command` script that runs Apple's official
+    /// `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer`
+    /// with pre-flight chip, OS version (anti-downgrade), and free-disk checks.
+    static func buildTerminalCommandScript(language: AppLanguage = AppLanguageManager.current) -> String {
+        let bannerTitle: String
+        let bannerDesc: String
+        let currentOSLabel: String
+        let targetOSLabel: String
+        let intelWarn: String
+        let continuePrompt: String
+        let already273Msg: String
+        let higherOSMsg: String
+        let lowDiskWarn: String
+        let startingMsg: String
+        let runningCmdLabel: String
+        let successTitle: String
+        let successHint: String
+        let autoUpdateWarn: String
+        let failTitle: String
+        let failTip1: String
+        let failTip2: String
+        let failTip3: String
+        let canceledMsg: String
+
+        switch language {
+        case .zhHans:
+            bannerTitle = "Mac解锁助手 · macOS 27.3 (26C62) 官方完整安装器下载"
+            bannerDesc = "调用苹果系统原生 softwareupdate 精准下载 macOS 27.3（约 18 GB），不会跳到 27.3.1。"
+            currentOSLabel = "当前系统"
+            targetOSLabel = "目标版本"
+            intelWarn = "注意：当前为非 Apple Silicon 芯片，Apple 智能与免 SIP 桥接均不支持 Intel Mac。"
+            continuePrompt = "仍要继续下载吗？[y/N]: "
+            already273Msg = "✓ 当前本机已是 macOS 27.3，无需重复下载升级。"
+            higherOSMsg = "✗ 当前系统高于 macOS 27.3，macOS 不支持原位降级，继续运行 27.3 安装器会被系统拒绝。已安全退出。"
+            lowDiskWarn = "注意：系统盘当前剩余空间约 \("${FREE_GB}") GB，18 GB 安装包 + 安装解压建议至少预留 35 GB。"
+            startingMsg = "正在通过苹果官方通道下载 macOS 27.3（期间保持防休眠，下载完成后将自动打开安装器）…"
+            runningCmdLabel = "执行命令"
+            successTitle = "✓ macOS 27.3 (26C62) 官方安装器已下载完成！"
+            successHint = "若安装窗口未自动弹出，请打开「应用程序」双击「安装 macOS 27 Golden Gate」。"
+            autoUpdateWarn = "重要提醒：升级进入 macOS 27.3 后，请立即前往「系统设置 → 通用 → 软件更新 → 自动更新」关闭「安装 macOS 更新」，避免后台自动升至 27.3.1！"
+            failTitle = "✗ 下载未完成（退出码："
+            failTip1 = "1) 若遇网络中断或超时，建议临时关闭代理或切回直连，直接重新运行此脚本重试。"
+            failTip2 = "2) 若提示权限不足，可手动执行：sudo /usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3"
+            failTip3 = "3) 若提示 Update not found，可运行 softwareupdate --list-full-installers 确认苹果目录是否仍提供 27.3。"
+            canceledMsg = "已取消下载。"
+        case .ja:
+            bannerTitle = "Mac解锁助手 · macOS 27.3 (26C62) 公式フルインストーラ取得"
+            bannerDesc = "Apple 純正 softwareupdate で macOS 27.3（約 18 GB）のみ取得します（27.3.1 へ飛びません）。"
+            currentOSLabel = "現在の OS"
+            targetOSLabel = "対象バージョン"
+            intelWarn = "注意：Apple シリコン以外の Mac では Apple Intelligence および SIP 不要ブリッジは非対応です。"
+            continuePrompt = "それでもダウンロードを続行しますか？[y/N]: "
+            already273Msg = "✓ この Mac はすでに macOS 27.3 です。再ダウンロードは不要です。"
+            higherOSMsg = "✗ 現在の OS は macOS 27.3 より新しいため上書きダウングレードできません。安全に終了しました。"
+            lowDiskWarn = "注意：起動ディスクの空き容量が約 \("${FREE_GB}") GB です。18 GB の取得と展開には 35 GB 以上の空きを推奨します。"
+            startingMsg = "Apple 公式チャネルから macOS 27.3 を取得中（スリープ抑止・完了後にインストーラを自動起動）…"
+            runningCmdLabel = "実行コマンド"
+            successTitle = "✓ macOS 27.3 (26C62) 公式インストーラの取得が完了しました！"
+            successHint = "自動で開かない場合は「アプリケーション」内の macOS 27 インストーラを開いてください。"
+            autoUpdateWarn = "重要：macOS 27.3 へ更新後、すぐに「システム設定 → 一般 → ソフトウェアアップデート → 自動アップデート」で「macOS アップデートをインストール」をオフにしてください（27.3.1 への自動更新を防止）。"
+            failTitle = "✗ 取得が完了しませんでした（終了コード："
+            failTip1 = "1) 通信が途切れた場合はプロキシを一時停止または直結にして再実行してください。"
+            failTip2 = "2) 権限エラーの場合は手動で次を実行：sudo /usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3"
+            failTip3 = "3) Update not found の場合は softwareupdate --list-full-installers で 27.3 の提供状況を確認してください。"
+            canceledMsg = "ダウンロードをキャンセルしました。"
+        case .en:
+            bannerTitle = "MacOverseas · Official macOS 27.3 (26C62) Full Installer"
+            bannerDesc = "Uses Apple's built-in softwareupdate to fetch exact macOS 27.3 (~18 GB) without jumping to 27.3.1."
+            currentOSLabel = "Current OS"
+            targetOSLabel = "Target OS"
+            intelWarn = "Warning: Non-Apple Silicon Mac detected. Apple Intelligence and Zero-SIP Qwen Bridge require Apple Silicon."
+            continuePrompt = "Continue downloading anyway? [y/N]: "
+            already273Msg = "✓ This Mac is already running macOS 27.3. No upgrade needed."
+            higherOSMsg = "✗ This Mac is newer than macOS 27.3. macOS does not allow in-place downgrades. Exiting safely."
+            lowDiskWarn = "Warning: Only ~\("${FREE_GB}") GB free on /. At least 35 GB free is recommended for the 18 GB installer and upgrade."
+            startingMsg = "Downloading macOS 27.3 from Apple (keeping Mac awake; installer will launch automatically when finished)..."
+            runningCmdLabel = "Command"
+            successTitle = "✓ Official macOS 27.3 (26C62) installer is ready!"
+            successHint = "If the installer did not open automatically, launch 'Install macOS 27 Golden Gate' from /Applications."
+            autoUpdateWarn = "IMPORTANT: After upgrading to macOS 27.3, immediately open System Settings -> General -> Software Update -> Automatic Updates and turn OFF 'Install macOS updates' to avoid auto-updating to 27.3.1!"
+            failTitle = "✗ Download did not complete (exit code: "
+            failTip1 = "1) If the network stalled, temporarily disable your proxy or switch to direct internet and rerun this script."
+            failTip2 = "2) If permissions failed, run: sudo /usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3"
+            failTip3 = "3) If 'Update not found' appears, run softwareupdate --list-full-installers to check whether Apple still lists 27.3."
+            canceledMsg = "Download canceled."
+        }
+
+        let closeParen = (language == .en) ? ")" : "）"
+
+        return """
+        #!/bin/bash
+        set -u
+
+        CURRENT_VER="$(/usr/bin/sw_vers -productVersion 2>/dev/null || echo "")"
+        CURRENT_BUILD="$(/usr/bin/sw_vers -buildVersion 2>/dev/null || echo "")"
+        ARCH="$(/usr/bin/uname -m 2>/dev/null || echo "")"
+
+        echo "============================================================"
+        echo "  \(bannerTitle)"
+        echo "============================================================"
+        echo "\(bannerDesc)"
+        echo "\(currentOSLabel): macOS ${CURRENT_VER:-unknown} (${CURRENT_BUILD:-unknown}) [$ARCH]"
+        echo "\(targetOSLabel): macOS \(targetVersion) (\(targetBuild))"
+        echo ""
+
+        IFS='.' read -r MAJOR MINOR PATCH <<< "${CURRENT_VER:-0.0.0}"
+        MAJOR="${MAJOR:-0}"; MINOR="${MINOR:-0}"; PATCH="${PATCH:-0}"
+        case "$MAJOR" in ''|*[!0-9]*) MAJOR=0 ;; esac
+        case "$MINOR" in ''|*[!0-9]*) MINOR=0 ;; esac
+        case "$PATCH" in ''|*[!0-9]*) PATCH=0 ;; esac
+
+        if [ "$MAJOR" -eq 27 ] && [ "$MINOR" -eq 3 ] && [ "$PATCH" -eq 0 ]; then
+          echo "\(already273Msg)"
+          exit 0
+        fi
+
+        if [ "$MAJOR" -gt 27 ] || { [ "$MAJOR" -eq 27 ] && [ "$MINOR" -gt 3 ]; } || { [ "$MAJOR" -eq 27 ] && [ "$MINOR" -eq 3 ] && [ "$PATCH" -ge 1 ]; }; then
+          echo "\(higherOSMsg)"
+          exit 1
+        fi
+
+        if [ "$ARCH" != "arm64" ]; then
+          echo "\(intelWarn)"
+          read -r -p "\(continuePrompt)" REPLY || REPLY=""
+          case "$REPLY" in
+            [yY]|[yY][eE][sS]) ;;
+            *) echo "\(canceledMsg)"; exit 0 ;;
+          esac
+          echo ""
+        fi
+
+        FREE_GB="$(/bin/df -k / 2>/dev/null | /usr/bin/awk 'NR==2 {print int($4 / 1048576)}')"
+        FREE_GB="${FREE_GB:-0}"
+        if [ "$FREE_GB" -gt 0 ] && [ "$FREE_GB" -lt 35 ]; then
+          echo "\(lowDiskWarn)"
+          read -r -p "\(continuePrompt)" REPLY || REPLY=""
+          case "$REPLY" in
+            [yY]|[yY][eE][sS]) ;;
+            *) echo "\(canceledMsg)"; exit 0 ;;
+          esac
+          echo ""
+        fi
+
+        echo "\(startingMsg)"
+        echo "\(runningCmdLabel): /usr/bin/caffeinate -i \(cliCommand)"
+        echo ""
+
+        /usr/bin/caffeinate -i \(cliCommand)
+        STATUS=$?
+        echo ""
+
+        if [ "$STATUS" -eq 0 ]; then
+          echo "============================================================"
+          echo "  \(successTitle)"
+          echo "============================================================"
+          echo "\(successHint)"
+          echo ""
+          echo ">>> \(autoUpdateWarn)"
+          echo ""
+          exit 0
+        else
+          echo "\(failTitle)${STATUS}\(closeParen)"
+          echo "\(failTip1)"
+          echo "\(failTip2)"
+          echo "\(failTip3)"
+          echo ""
+          exit "$STATUS"
+        fi
+        """
+    }
+
+    enum ScriptWriteError: Error {
+        case unsafeDirectory
+        case ioFailed
+    }
+
+    /// Atomically writes an owner-only executable (0700) `.command` script without following symlinks.
+    static func writeCommandScript(
+        to directory: URL? = nil,
+        language: AppLanguage = AppLanguageManager.current
+    ) throws -> URL {
+        let baseURL = directory ?? URL(fileURLWithPath: (NSHomeDirectory() as NSString).appendingPathComponent("Library/Caches/MacOverseas"))
+        let basePath = baseURL.path
+        let fm = FileManager.default
+        try fm.createDirectory(atPath: basePath, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        var st = stat()
+        guard lstat(basePath, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else {
+            throw ScriptWriteError.unsafeDirectory
+        }
+        _ = chmod(basePath, 0o700)
+
+        let targetURL = baseURL.appendingPathComponent(scriptFileName)
+        let tmpPath = (basePath as NSString).appendingPathComponent(".\(scriptFileName)-\(UUID().uuidString).tmp")
+        let data = Data(buildTerminalCommandScript(language: language).utf8)
+
+        let fd = open(tmpPath, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o700)
+        guard fd >= 0 else { throw ScriptWriteError.ioFailed }
+        var ok = false
+        data.withUnsafeBytes { rawBuf in
+            guard let basePtr = rawBuf.baseAddress else { ok = true; return }
+            var written = 0
+            while written < rawBuf.count {
+                let n = Darwin.write(fd, basePtr.advanced(by: written), rawBuf.count - written)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    return
+                }
+                written += n
+            }
+            ok = true
+        }
+        _ = fchmod(fd, 0o700)
+        _ = fsync(fd)
+        _ = close(fd)
+
+        guard ok, rename(tmpPath, targetURL.path) == 0 else {
+            _ = unlink(tmpPath)
+            throw ScriptWriteError.ioFailed
+        }
+        _ = chmod(targetURL.path, 0o700)
+        return targetURL
     }
 }

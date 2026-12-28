@@ -30,7 +30,7 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.4-EA580C?style=flat-square" alt="Version v1.4.4" />
+  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.4/MacOverseas-1.4.4-macOS-Universal.dmg"><img src="assets/btn-download-ja.png" alt="最新リリース v1.4.4 をダウンロード (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download-ja.png" alt="最新リリース v1.4.7 をダウンロード (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 全リリース / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web ガイド](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 つの対応シナリオ](#対応する-8-つの海外機能シナリオ) · [🚀 使い方](#使い方) · [🛡 権限とプライバシー](#権限の範囲リスクおよびプライバシー開示) · [💬 フィードバック](#フィードバックお問い合わせ)
@@ -108,7 +108,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 ## 使い方
 
-1. 上部の青いボタンから最新版の `MacOverseas-1.4.4-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac解锁助手.app`** を「アプリケーション」へドラッグします。
+1. 上部の青いボタンから最新版の `MacOverseas-1.4.7-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac解锁助手.app`** を「アプリケーション」へドラッグします。
 2. 上部の Gatekeeper 案内に従って起動すると、**パスワード不要で自動的に読み取り専用診断を実行**し、端末の地域コード（中国本土版 `CH/A` / 偽装済み / 海外版）、OS 要件、ネットワーク清浄度、8 機能の準備状況を一目で表示します。
 3. **言語切り替え（日本語 / English / 简体中文）**：macOS のシステム言語へ自動追従します（非中国語・非日本語環境では English を既定表示）。右上の **「その他 (`…`)」→「表示言語 / 语言」**（またはメニューバー **「操作」→「表示言語 / 语言」**）から再起動不要で即座に切り替えたり「システムに従う」へ戻したりできます。
 4. **Apple News / 海外版マップ / Spotlight & 天気のみを有効化**：**SIP 無効化不要**。該当タイルをクリックしてワンクリック海外位置設定を実行するだけです。
@@ -127,11 +127,11 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 ## よくある質問（FAQ）
 
 <details>
-<summary>クリックして展開：よくあるトラブル・技術解説（macOS 27.3.1+ での Qwen ブリッジ制限 / 中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
+<summary>クリックして展開：よくあるトラブル・技術解説（macOS 27.3.1+ での Qwen ブリッジ制限 / 中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / iPhone・iPad 対応 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
 
 - **`macOS 27.3.1 (26C91)` 以降へアップデート後、「Siri で任意モデル（Qwen ブリッジ）」でサインイン失敗（Code 4）または Siri が「利用不可」になる場合は？**  
   - **確認済みの OS 仕様変更（#35）**：2026 年 12 月 21 日配信の `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` から、`com.apple.anvil`（`HTTPClient`）が **OS 内蔵の読み取り専用ルート証明書（System Root）にアンカーされた TLS 証明書チェーンのみ許可**する検証を追加しました（`Rejecting TLS chain not anchored to a system root` / `-999`）。ローカル CA がキーチェーンで信頼済みでも、トークン交換（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）とログイン後の Siri 応答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）の両方が OS 側で拒否されます。
-  - **対応方針・SIP 無効化の可否・`27.3.1+` 代替ルート**：内蔵システムルート証明書は SSV と SIP で保護されており、**SIP を有効のままはもちろん、単純に SIP を無効化（`csrutil disable`）するだけでもローカル CA は System Root 扱いにならないため Qwen ブリッジは復旧できません**（SSV や AMFI の解除は OTA 更新や Apple Intelligence PCC を破壊するため非採用；SIP 不要 Qwen ブリッジは **`macOS 27.3 (26C62)` 限定**）。① `27.3.1+` で導入済みの場合は **「安全な復元（`⌘0`）」** または管理画面の **「停止・完全削除」** で公式 Qwen へ戻してください；② `27.3.1` には BoringSSL 脆弱性（`CVE-2026-114015`）等の修正が含まれるため **ダウングレードは非推奨** です；③ **`macOS 27.3.1+` 中国本土版の代替ルート**：本アプリ「Apple Intelligence」内蔵の **「半 SIP（`csrutil enable --without kext`・SIP 全無効化なし）＋ `RegionSpoof` 地域コード解除」** で海外枠（`LL/A`）へ切替えれば、`27.3.1+` でもローカル CA なしで**海外版 Apple Intelligence ＋ 純正 ChatGPT 拡張**を利用できます。
+  - **対応方針・SIP 無効化の可否・`27.3.1+` 代替ルート**：内蔵システムルート証明書は SSV と SIP で保護されており、**SIP を有効のままはもちろん、単純に SIP を無効化（`csrutil disable`）するだけでもローカル CA は System Root 扱いにならないため Qwen ブリッジは復旧できません**（SSV や AMFI の解除は OTA 更新や Apple Intelligence PCC を破壊するため非採用；SIP 不要 Qwen ブリッジは **`macOS 27.3 (26C62)` 限定**）。① `27.3.1+` で導入済みの場合は **「安全な復元（`⌘0`）」** または管理画面の **「停止・完全削除」** で公式 Qwen へ戻してください；② `27.3.1` には BoringSSL 脆弱性（`CVE-2026-114015`）等の修正が含まれるため **ダウングレードは非推奨** です；③ **`27.3` 未満の中国本土版 Apple シリコンで `27.3 (26C62)` のみへ正確に更新したい場合**：本アプリの「Apple Intelligence OS 選択 → macOS 27.3」および「Siri で任意モデル（27.3 専用）」画面に内蔵の **「27.3 を端末取得」** から、Apple 公式 `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer`（約 18 GB・完了後に自動起動）をワンクリック実行できます（更新後は「macOS アップデートをインストール」をオフにして `27.3.1` への自動更新を防止）；④ **`macOS 27.3.1+` 中国本土版の代替ルート**：本アプリ「Apple Intelligence」内蔵の **「半 SIP（`csrutil enable --without kext`・SIP 全無効化なし）＋ `RegionSpoof` 地域コード解除」** で海外枠（`LL/A`）へ切替えれば、`27.3.1+` でもローカル CA なしで**海外版 Apple Intelligence ＋ 純正 ChatGPT 拡張**を利用できます。
 - **中国の `+86` 電話番号がなくても「Siri で任意モデル」を使えますか？海外版 Mac での暫定手順は？**  
   - **2 モード対応サインイン**：SIP 不要の Qwen ブリッジ起動中にシステム設定で「Qwen にサインイン」を押すと、ローカル選択画面が表示されます。**中国の電話番号がない方（海外ユーザー含む）**は **「電話番号不要・ワンクリックローカル認証」** を選ぶだけでローカル完結（Alibaba への送信ゼロ）で認証完了します。**中国の電話番号をお持ちの方**は下の **「公式 Qwen でサインイン」** から従来の透過ログインも利用できます。
   - **海外版 Mac（`J/A`・`LL/A` 等）での SIP 不要な暫定手順（`macOS 27.3 (26C62)` 限定）**：macOS 27.3 の `OSEligibility`（`ChinaPolicy`）仕様上、`countryd` を `CN` にロックし「メディアと購入」の請求地域を `CN`（またはサインアウト状態）にして再起動すると Qwen トラックへ移行でき（英語システム `en-US` 等は公式ホワイトリスト対応）、上記の電話番号不要ローカル認証で任意モデルを利用可能です。**注意点**：中国トラック滞在中は Apple News・海外版マップ・純正 ChatGPT が利用できなくなり、海外 App Store へ再ログインすると海外トラックへ戻ります。
@@ -152,6 +152,8 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
   macOS 15 以降では従来の単一「許可」ボタンではなく **「一部のシステムソフトウェアを使用するには注意が必要です → 詳細…」** と表示されます。見当たらない場合は次を確認してください：① 先にアプリ内で **「地域コード解除をインストール」** を実行していること（`kmutil load` 実行前は表示されません）；② すでに「システム設定」を開いていた場合は **`⌘Q` で完全終了して開き直す**こと；③ リカバリモードの順序が逆でないこと（先に「起動セキュリティユーティリティ」でサードパーティ製カーネル拡張を許可し、**その後**にターミナルで `csrutil enable --without kext` を実行して再起動）；④ すでに一度許可済みなら行は消えるため、そのまま Mac を再起動してください（初回 AuxKC 構築時は自動で 2 回再起動する場合があります）。
 - **「ロック解除して資格を更新」で `解除 uchg 锁失败` やターミナルで `Operation not permitted` が出る場合は？**  
   旧式の `eligibility.plist` 改変スクリプトを使った Mac では、`/private/var/db/eligibilityd/*` や `/private/var/db/os_eligibility/eligibility.plist` に `uchg` ロックが残ることがあります。推奨の `csrutil enable --without kext` では macOS の **SIP ファイルシステム保護が有効のまま**のため、通常起動時の `chflags nouchg` がシステムポリシーで拒否される場合があります（`Operation not permitted`）。次の順で解除してください：① **システム設定 → プライバシーとセキュリティ → フルディスクアクセス** で「ターミナル」を許可し、アプリからコピーした `sudo chflags nouchg ...` を実行；② それでも `Operation not permitted` が出る場合は **リカバリモード → ユーティリティ → ターミナル** で一時的に `csrutil disable` を実行し、通常起動後に `sudo chflags nouchg /private/var/db/eligibilityd/* /private/var/db/os_eligibility/eligibility.plist` で解除してから、リカバリモードで `csrutil enable --without kext` に戻して再診断してください。
+- **iPhone / iPad（iOS / iPadOS）に対応していますか？モバイル版の予定はありますか？**  
+  **非対応で、現時点では iOS / iPadOS 版の提供予定はありません。** MacOverseas はネイティブ macOS 専用です。macOS では管理者承認により `locationd` や `countryd` キャッシュを直接更新して脱獄・外部機器なしで解除できますが、iOS / iPadOS はアプリサンドボックスの制約が厳しく、通常のアプリからシステムの位置情報や国コードキャッシュを書き換えられません（なお iPhone / iPad で別手段により Apple News を利用する際も、上記 FAQ の Apple News プロキシドメイン一覧はそのまま適用できます）。
 - **外付け SSD から起動した Mac で Apple Intelligence を有効化できますか？**  
   Apple の公式仕様により、外付け起動ディスクでは Apple Intelligence および Siri ChatGPT 拡張がブロックされます（`EXTERNAL_BOOT_DRIVE`・純正海外版 Mac でも同様で kext とは無関係）。Mac の**内蔵ディスク**から起動してお試しください。なお Apple News・海外版マップ・Spotlight などの SIP 不要な機能は外付け起動ディスクでも利用可能です。
 - **シリアル番号の変更や保証への影響、Mac 上の iOS アプリとの競合はありますか？**  
@@ -216,7 +218,7 @@ bash Tools/package.sh         # Universal 2 DMG・ZIP および SHA-256 チェ�
 リリース配布物の整合性は以下のコマンドで検証できます：
 
 ```sh
-shasum -a 256 MacOverseas-1.4.4-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
 ```
 
 </details>
